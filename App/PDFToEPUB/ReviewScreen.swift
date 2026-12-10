@@ -61,11 +61,7 @@ struct ReviewScreen: View {
             .toggleStyle(.button)
             .keyboardShortcut("s", modifiers: [.control, .command])
             .disabled(model.styles == nil)
-            .help(
-                model.styles == nil
-                    ? Text("This project was converted before styles were kept. Start over to see them.")
-                    : Text("Show every style the document was recognized with (⌃⌘S).")
-            )
+            .help("Show every style the document was recognized with (⌃⌘S).")
             .accessibilityIdentifier("stylesToggle")
             Spacer()
             Button("Previous Page", systemImage: "chevron.left", action: model.goToPreviousPage)

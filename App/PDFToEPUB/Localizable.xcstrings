@@ -1956,16 +1956,6 @@
         }
       }
     },
-    "This project was converted before styles were kept. Start over to see them." : {
-      "localizations" : {
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Цей проєкт конвертовано до того, як стилі почали зберігатися. Почніть заново, щоб їх побачити."
-          }
-        }
-      }
-    },
     "Title" : {
       "extractionState" : "stale",
       "localizations" : {
