@@ -57,7 +57,9 @@ public enum ProjectStoreError: Error, Equatable {
 /// the project is created. A project is never converted again (ADR 0011);
 /// *Start over* makes a new one.
 public struct ProjectStore: Sendable {
-    private static let formatVersion = 3
+    /// The format this store writes and the only one it reads. A project
+    /// of an earlier format cannot be read; its source is converted again.
+    public static let formatVersion = 3
     private static let projectFile = "project.json"
     private static let correctionsFile = "corrections.json"
     private static let ignoredWordsFile = "ignored-words.json"

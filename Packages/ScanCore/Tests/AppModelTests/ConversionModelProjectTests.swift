@@ -78,6 +78,21 @@ struct ConversionModelProjectTests {
         #expect(model.project == nil)
     }
 
+    @Test("a project saved in an older format is reported as such, so the user can start over from its source")
+    func openOlderFormat() {
+        let model = ConversionModel(
+            pipeline: pipeline, storage: FailingLoadStorage(failure: ProjectStoreError.unsupportedVersion(2))
+        )
+        model.open(projectURL)
+        #expect(model.phase == .failed(.projectFormatOutdated))
+        #expect(model.project == nil)
+        let newer = ConversionModel(
+            pipeline: pipeline, storage: FailingLoadStorage(failure: ProjectStoreError.unsupportedVersion(99))
+        )
+        newer.open(projectURL)
+        #expect(newer.phase == .failed(.other(String(describing: ProjectStoreError.unsupportedVersion(99)))))
+    }
+
     @Test("opening a plain folder through the same entry point converts as before")
     func opensFolder() {
         let model = ConversionModel(pipeline: pipeline, storage: storage)
@@ -125,6 +140,8 @@ struct ProjectOnDiskTests {
 }
 
 private struct FailingLoadStorage: ProjectPersisting {
+    var failure: any Error = StorageFailure()
+
     func isProject(at _: URL) -> Bool {
         true
     }
@@ -136,7 +153,7 @@ private struct FailingLoadStorage: ProjectPersisting {
     }
 
     func load(from _: URL) throws -> Project {
-        throw StorageFailure()
+        throw failure
     }
 
     func save(_: CorrectionSet, to _: URL) throws {}

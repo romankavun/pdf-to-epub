@@ -1,5 +1,6 @@
 import AppModel
 import Corrections
+import LayoutAnalysis
 import SwiftUI
 
 /// The offer to repeat the correction just made, below the review.

@@ -1945,6 +1945,17 @@
         }
       }
     },
+    "This project is from an earlier version of the app. Open its PDF or folder and choose Start Over." : {
+      "comment" : "Failure screen: a project saved in an older format cannot be opened.",
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Цей проєкт створено попередньою версією застосунку. Відкрийте його PDF або теку й виберіть «Почати заново»."
+          }
+        }
+      }
+    },
     "This project was converted before styles were kept. Start over to see them." : {
       "localizations" : {
         "uk" : {
