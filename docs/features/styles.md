@@ -56,7 +56,7 @@ back into the document yet.
 
 ## Grouping
 
-`StyleGrouping.styles(blocks:blockSources:noteSources:styles:)` in the
+`StyleGrouping.styles(blocks:notes:pageFurniture:)` in the
 `Styles` module groups everything into styles, deterministically: blocks
 fall into one style when they share
 
@@ -169,10 +169,10 @@ checked for staying quiet, not for finding damage.
 
 ## Storage
 
-`project.json` keeps the block styles and page furniture from format version
-2 ([projects](projects.md)). A version 1 project opens without styles:
-`Conversion.styles` is `nil`, not empty, and cannot be recomputed since the
-recognized lines are not kept.
+`project.json` keeps each block's style in the block's own entry, and the
+page furniture, from format version 3 ([projects](projects.md)). A block
+made by a merge or split has no style and is in no style group. Projects of
+older versions do not open; *Start over* converts the document again.
 
 ## Tuning on the sample sets
 

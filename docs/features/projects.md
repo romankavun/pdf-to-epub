@@ -33,8 +33,8 @@ over several sessions.
 
 ```
 Name.scanproject/
-  project.json       the conversion: chapters, notes, where each block lies,
-                     each block's style (from version 2), the page furniture,
+  project.json       the conversion: the located blocks and located notes (each
+                     with its place on the page and its style), the page furniture,
                      the paths of the scans (relative for `pages/`), the metadata (no image bytes)
   images/            one file per figure and the cover
   pages/             page images drawn from a PDF or prepared from scanned pages
@@ -43,11 +43,15 @@ Name.scanproject/
   ignored-words.json words the review no longer flags (optional)
 ```
 
-Both JSON files carry `formatVersion`: 2 for `project.json`, 1 for
-`corrections.json`. Version 2 adds the [styles](styles.md) of the conversion;
-a version 1 project still opens, without styles (they cannot be recovered,
-as the recognized lines are not kept: *Start over* makes a project that has
-them). A newer version than the app knows is refused. Corrections have a file of their
+Both JSON files carry `formatVersion`: 3 for `project.json`, 1 for
+`corrections.json`. Version 3 stores each block with its place and its
+[style](styles.md) in one entry ([ADR 0012](../adr/0012-located-blocks.md));
+chapters are cut from the blocks when the project opens. Only version 3 is
+read. A project of an older version (1 or 2) does not open: the app says it
+is from an earlier version and to open its PDF or folder and choose
+*Start Over*, which converts the document again into a new project (the
+old corrections are not carried over). A newer version than the app knows
+is refused too. Corrections have a file of their
 own because they change after every edit and are small. A project is never
 converted again ([ADR 0011](../adr/0011-no-convert-again.md)), so
 `project.json` is written once.

@@ -37,6 +37,16 @@ Import -> Preprocess -> OCR -> Layout analysis -> Document model -> EPUB export
    - illustrations: tall unbroken bands of non-background rows, cropped out
      as images, text inside them dropped, captions attached (ADR 0002);
    - hyphenated words and paragraphs broken across lines/pages are rejoined.
+
+   The result is a list of located blocks and a list of located notes: each
+   block or note text together with its block source (the page areas it was
+   read from) and its block style, made in one step so the three can never
+   fall out of line (ADR 0012). The page furniture stays apart, with its own
+   area and style. A block made by a user's merge or split has no style.
+   Code finds a block by place with three lookups on these lists: *same
+   place* (a block anchor's rule), *starts at* (same page, same top: the
+   first part of a split) and *covers* (the block with the largest overlap
+   with an area: a block merged from it).
 5. **Document model**: chapters, headings, paragraphs, footnotes, images.
    The single source of truth: the UI edits it, the exporter reads it.
 6. **EPUB export**: semantic XHTML, navigation document (TOC), pop-up
@@ -68,11 +78,13 @@ Packages/ScanCore/          Swift package, no UI imports
     Importing/              PDF (drawn to page images) and image folder import
     Preprocessing/          scan profile, page crop, cleanup, deskew; no dependencies
     OCR/                    Vision adapter behind OCREngine protocol
-    LayoutAnalysis/         block classification heuristics
+    LayoutAnalysis/         block classification heuristics; located blocks and notes,
+                            block anchors and the lookups by place
     EPUBExport/             EPUB 3 writer
     Corrections/            user corrections applied over a conversion; no UI
     ProjectStore/           project bundle persistence
-    Conversion/             pipeline: pages -> Document
+    Conversion/             pipeline: pages -> located blocks and notes, page furniture;
+                            the Document is derived from them
     TextReview/             suspicious-word rules; no dependencies
     Styles/                 groups recognized blocks into styles; DocumentModel, LayoutAnalysis
     AppModel/               view models (Observation only, no SwiftUI/AppKit)
