@@ -37,6 +37,18 @@ private func isClose(_ value: Double?, _ expected: Double, tolerance: Double = 0
     value.map { abs($0 - expected) <= tolerance } ?? false
 }
 
+extension DocumentLayout {
+    /// The block style of each located block that has one.
+    var blockStyles: [BlockStyle] {
+        locatedBlocks.compactMap(\.style)
+    }
+
+    /// The block style of each located note that has one.
+    var noteStyles: [BlockStyle] {
+        locatedNotes.compactMap(\.style)
+    }
+}
+
 @Suite("Block styles")
 struct BlockStyleTests {
     private let analyzer = LayoutAnalyzer()
@@ -46,7 +58,7 @@ struct BlockStyleTests {
         let lines = [line("Big Title", x: 0.35, y: 0.1, width: 0.3, height: 0.035)]
             + body(top: 0.2, [">body a", "body b", "body c", "body d"])
         let layout = analyzer.layout(of: [PageContent(lines: lines)])
-        let styles = layout.styles.blocks
+        let styles = layout.blockStyles
         try #require(styles.count == layout.blocks.count)
         #expect(styles.map(\.rule) == [.largerThanText, .paragraph])
 
@@ -75,16 +87,16 @@ struct BlockStyleTests {
             body(top: 0.1, ["one a", "one b", "one c"]) + [middle] + body(top: 0.22, ["two a", "two b", "two c"])
         }
         let centered = analyzer.layout(of: [measured(around(line("The Garden", x: 0.35, y: 0.18, width: 0.3)))])
-        #expect(centered.styles.blocks.map(\.rule) == [.paragraph, .bodySizeCentered, .paragraph])
-        #expect(centered.styles.blocks[1].alignment == .centered)
-        #expect(isClose(centered.styles.blocks[1].ink, 1))
+        #expect(centered.blockStyles.map(\.rule) == [.paragraph, .bodySizeCentered, .paragraph])
+        #expect(centered.blockStyles[1].alignment == .centered)
+        #expect(isClose(centered.blockStyles[1].ink, 1))
 
         let bold = analyzer.layout(of: [measured(
             around(line("The Garden", y: 0.18, width: 0.3)), heavy: ["The Garden"]
         )])
-        #expect(bold.styles.blocks.map(\.rule) == [.paragraph, .bodySizeBold, .paragraph])
-        #expect(bold.styles.blocks[1].alignment == .margin)
-        #expect(isClose(bold.styles.blocks[1].ink, 1.5))
+        #expect(bold.blockStyles.map(\.rule) == [.paragraph, .bodySizeBold, .paragraph])
+        #expect(bold.blockStyles[1].alignment == .margin)
+        #expect(isClose(bold.blockStyles[1].ink, 1.5))
     }
 
     @Test("a figure is styled by how its caption was found, or as a picture without one")
@@ -96,24 +108,24 @@ struct BlockStyleTests {
                 + body(top: 0.56, [">after a", "after b"]),
             pictures: [picture]
         )])
-        #expect(byLabel.styles.blocks.map(\.rule) == [.paragraph, .captionByLabel, .paragraph])
-        #expect(byLabel.styles.blocks[1].isUnderPicture)
-        #expect(byLabel.styles.blocks[1].lineCount == 1)
+        #expect(byLabel.blockStyles.map(\.rule) == [.paragraph, .captionByLabel, .paragraph])
+        #expect(byLabel.blockStyles[1].isUnderPicture)
+        #expect(byLabel.blockStyles[1].lineCount == 1)
 
         let byGap = analyzer.layout(of: [PageContent(
             lines: before + [line("The bridge", x: 0.2, y: 0.52, width: 0.3)]
                 + body(top: 0.58, [">after a", "after b"]),
             pictures: [picture]
         )])
-        #expect(byGap.styles.blocks.map(\.rule) == [.paragraph, .captionByGap, .paragraph])
+        #expect(byGap.blockStyles.map(\.rule) == [.paragraph, .captionByGap, .paragraph])
 
         let bare = analyzer.layout(of: [PageContent(
             lines: before + body(top: 0.52, [">after a", "after b"]), pictures: [picture]
         )])
-        #expect(bare.styles.blocks.map(\.rule) == [.paragraph, .picture, .paragraph])
-        #expect(bare.styles.blocks[1].lineCount == 0)
-        #expect(bare.styles.blocks[2].isUnderPicture)
-        #expect(!bare.styles.blocks[0].isUnderPicture)
+        #expect(bare.blockStyles.map(\.rule) == [.paragraph, .picture, .paragraph])
+        #expect(bare.blockStyles[1].lineCount == 0)
+        #expect(bare.blockStyles[2].isUnderPicture)
+        #expect(!bare.blockStyles[0].isUnderPicture)
     }
 
     @Test("running lines and page numbers are kept as page furniture with their boxes")
@@ -126,7 +138,7 @@ struct BlockStyleTests {
         }
         let layout = analyzer.layout(of: pages)
         #expect(layout.blocks.count == 6)
-        let furniture = layout.styles.pageFurniture
+        let furniture = layout.pageFurniture
         try #require(furniture.count == 12)
         #expect(furniture.map(\.area.page) == [0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5])
         let header = furniture[0]
@@ -150,7 +162,7 @@ struct BlockStyleTests {
             lines: [line("Stray", x: 0.6, y: 0.04, width: 0.2)] + body(top: 0.1, [">one", "two", "", ">last"])
                 + [line("Below", x: 0.05, y: 0.33, width: 0.2)]
         )]
-        let styles = analyzer.layout(of: pages).styles.blocks
+        let styles = analyzer.layout(of: pages).blockStyles
         // The last block of the full pages ends where the text usually ends.
         #expect(styles.dropLast(4).allSatisfy { $0.zone == .body })
         #expect(styles.suffix(4).map(\.zone) == [.top, .body, .body, .bottom])
@@ -161,8 +173,8 @@ struct BlockStyleTests {
         let layout = analyzer.layout(of: [PageContent(
             lines: body(top: 0.2, [">body a", "body b", "body c"]) + [line("17", x: 0.48, y: 0.95, width: 0.04)]
         )])
-        #expect(layout.styles.pageFurniture.map(\.text) == ["17"])
-        #expect(layout.styles.pageFurniture.map(\.style.rule) == [.pageNumber])
+        #expect(layout.pageFurniture.map(\.text) == ["17"])
+        #expect(layout.pageFurniture.map(\.style.rule) == [.pageNumber])
     }
 
     @Test("a full-width line just short of both edges is not centred")
@@ -171,7 +183,7 @@ struct BlockStyleTests {
             lines: body(top: 0.1, [">one a", "one b", "one c", ""]) + [line("alone", x: 0.08, y: 0.18, width: 0.85)]
                 + body(top: 0.2, [">two a", "two b", "two c"])
         )])
-        #expect(single.styles.blocks.map(\.alignment) == [.indented, .indented, .indented])
+        #expect(single.blockStyles.map(\.alignment) == [.indented, .indented, .indented])
     }
 
     @Test("a paragraph that runs onto the next page counts the lines of both and lies in the body")
@@ -180,8 +192,8 @@ struct BlockStyleTests {
             PageContent(lines: body(top: 0.8, [">one a", "one b", "one c", "", ">two a"])),
             PageContent(lines: body(top: 0.1, ["two b", "two c", ">three a", "three b"])),
         ])
-        #expect(layout.styles.blocks.map(\.lineCount) == [3, 3, 2])
-        #expect(layout.styles.blocks[1].zone == .body)
-        #expect(layout.styles.blocks[2].spaceAbove.map { abs($0 - 1) < 0.01 } == true)
+        #expect(layout.blockStyles.map(\.lineCount) == [3, 3, 2])
+        #expect(layout.blockStyles[1].zone == .body)
+        #expect(layout.blockStyles[2].spaceAbove.map { abs($0 - 1) < 0.01 } == true)
     }
 }

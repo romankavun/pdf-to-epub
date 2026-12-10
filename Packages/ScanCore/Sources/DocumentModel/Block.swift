@@ -7,15 +7,19 @@ public enum Block: Sendable, Codable, Equatable {
     /// An illustration with an optional caption.
     case figure(Figure)
 
+    /// The text of the block: a heading's or paragraph's content, a
+    /// figure's caption.
+    public var content: [Inline] {
+        switch self {
+        case let .heading(_, content), let .paragraph(content): content
+        case let .figure(figure): figure.caption
+        }
+    }
+
     /// Identifiers of the notes this block refers to, in order of appearance.
     /// A note referenced twice is listed twice.
     public var referencedNoteIDs: [Note.ID] {
-        let content: [Inline] = switch self {
-        case let .heading(_, content): content
-        case let .paragraph(content): content
-        case let .figure(figure): figure.caption
-        }
-        return content.compactMap { inline in
+        content.compactMap { inline in
             if case let .noteReference(id) = inline {
                 id
             } else {

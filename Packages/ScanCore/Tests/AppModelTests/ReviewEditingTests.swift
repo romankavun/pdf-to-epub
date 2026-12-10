@@ -23,8 +23,8 @@ struct ReviewEditingTests {
     @Test("items carry the anchor of the block they come from")
     func anchors() {
         let model = review()
-        #expect(item(.block(0), in: model)?.anchor == BlockAnchor(projectConversion().blockSources[0]))
-        #expect(item(.note("note-1"), in: model)?.anchor == BlockAnchor(projectConversion().noteSources[0]))
+        #expect(item(.block(0), in: model)?.anchor == BlockAnchor(projectConversion().locatedBlocks[0].source))
+        #expect(item(.note("note-1"), in: model)?.anchor == BlockAnchor(projectConversion().locatedNotes[0].source))
     }
 
     // MARK: Types
@@ -44,7 +44,7 @@ struct ReviewEditingTests {
         let model = review()
         model.select(itemID: .block(0))
         model.setSelectedType(.heading(level: 2))
-        let sources = projectConversion().blockSources
+        let sources = projectConversion().locatedBlocks.map(\.source)
         #expect(model.proposal == .type(.heading(level: 2), candidates: [
             ReviewModel.Candidate(anchor: BlockAnchor(sources[3]), page: 1, text: "Title two"),
         ]))

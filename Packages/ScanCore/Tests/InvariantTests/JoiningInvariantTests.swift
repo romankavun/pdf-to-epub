@@ -125,8 +125,12 @@ struct JoiningInvariantTests {
             let layout = analyzer.layout(of: pages.map { PageContent(lines: $0.lines) })
             let output = layout.blocks.map(text(of:)).joined()
             try Property.requireEqual(letters(output), letters(input), "letters of the document")
-            try Property.requireEqual(layout.styles.blocks.count, layout.blocks.count, "one style per block")
-            try Property.requireEqual(layout.styles.notes.count, layout.notes.count, "one style per note")
+            try Property.requireEqual(
+                layout.locatedBlocks.filter { $0.style == nil }.count,
+                0,
+                "a style for every block"
+            )
+            try Property.requireEqual(layout.locatedNotes.filter { $0.style == nil }.count, 0, "a style for every note")
         }
     }
 }

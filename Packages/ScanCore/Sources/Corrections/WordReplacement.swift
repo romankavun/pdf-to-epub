@@ -56,15 +56,6 @@ public enum WordReplacement {
     }
 }
 
-extension Block {
-    var content: [Inline] {
-        switch self {
-        case let .heading(_, content), let .paragraph(content): content
-        case let .figure(figure): figure.caption
-        }
-    }
-}
-
 extension String {
     /// The number of places `word` stands as a whole word, using the same
     /// rule as ``replacingWholeWord(_:with:)``.

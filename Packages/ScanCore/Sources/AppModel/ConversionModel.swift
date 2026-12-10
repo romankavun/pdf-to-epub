@@ -147,7 +147,7 @@ public final class ConversionModel {
         do {
             let loaded = try storage.load(from: url)
             let conversion = loaded.conversion
-            let metadata = conversion.document.metadata
+            let metadata = conversion.metadata
             pages = conversion.pageURLs
             // A project that holds its own pages came from a PDF or from
             // prepared scans; the document is then named after the project,

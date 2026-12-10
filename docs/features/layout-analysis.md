@@ -30,20 +30,20 @@ document is detected as scanned pages ([scan preprocessing](scan-preprocessing.m
 
 ## Where each block comes from
 
-Besides the blocks, `DocumentLayout` records their origin for the review
-screen: `sources` gives, for every block, the area it covers on each page it
-touches (a `BlockSource` is the area on the page it starts on plus one per
-page it runs onto), and `noteSources` does the same for the text of every
-linked note, which is not among the blocks. A caption widens the area of
-its figure.
+`DocumentLayout` holds located blocks and located notes
+([ADR 0012](../adr/0012-located-blocks.md)): each block, or the text of a
+linked note (which is not among the blocks), together with its block source
+and its block style, made in one step. A `BlockSource` is the area the block
+covers on the page it starts on plus one per page it runs onto; a caption
+widens the area of its figure. `blocks`, `sources`, `notes` and
+`noteSources` are read-only views of the two lists.
 
 ## How each block looked
 
-`DocumentLayout.styles` (`BlockStyles`) holds a `BlockStyle` for every block
-and every linked note text, in the same order as `blocks` and `notes`: the
-deciding rule that gave the block its type and its features measured against
-the body text and the page. The lines left out as page furniture are kept
-with their page, box and text. See [styles](styles.md).
+A located block's `BlockStyle` is the deciding rule that gave the block its
+type and its features measured against the body text and the page. The
+lines left out as page furniture are kept apart, with their page, box, text
+and style. See [styles](styles.md).
 
 ## Known limits
 

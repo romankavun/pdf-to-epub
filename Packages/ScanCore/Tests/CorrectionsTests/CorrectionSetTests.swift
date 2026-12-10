@@ -5,6 +5,7 @@ import DocumentModel
 import Foundation
 import LayoutAnalysis
 import Testing
+import TestSupport
 
 func box(_ y: Double, height: Double = 0.1) -> CGRect {
     CGRect(x: 0.05, y: y, width: 0.9, height: height)
@@ -26,7 +27,7 @@ func sampleConversion() -> Conversion {
         notes: [Note(id: "note-1", label: "7", content: ["Note about Журавeль."])]
     )
     return Conversion(
-        document: document,
+        placing: document,
         pageURLs: [URL(fileURLWithPath: "/p/0.png"), URL(fileURLWithPath: "/p/1.png")],
         blockSources: [
             BlockSource(page: 0, box: box(0.1)), BlockSource(page: 0, box: box(0.3)),
@@ -63,7 +64,7 @@ struct CorrectionSetTests {
             content: ["He read ", .emphasis("Журавeль"), " aloud."]
         ))
         #expect(result.document.chapters.map(\.title) == ["Chapter", "He read Журавeль aloud."])
-        #expect(result.blockSources == base.blockSources)
+        #expect(result.locatedBlocks.map(\.source) == base.locatedBlocks.map(\.source))
     }
 
     @Test("a heading made a paragraph keeps its text")
@@ -81,8 +82,8 @@ struct CorrectionSetTests {
         set.setType(.ignored, for: anchor(1, 0.3))
         let result = set.applying(to: base)
         #expect(result.conversion.document.blocks.count == 4)
-        #expect(result.conversion.blockSources.count == 4)
-        #expect(result.ignored.map(\.source) == [base.blockSources[3]])
+        #expect(result.conversion.locatedBlocks.count == 4)
+        #expect(result.ignored.map(\.source) == [base.locatedBlocks[3].source])
         #expect(result.ignored.map(\.block) == [base.document.blocks[3]])
     }
 
@@ -92,7 +93,7 @@ struct CorrectionSetTests {
         set.setType(.ignored, for: anchor(0, 0.3))
         let result = set.applying(to: base).conversion
         #expect(result.document.notes.isEmpty)
-        #expect(result.noteSources.isEmpty)
+        #expect(result.locatedNotes.map(\.source).isEmpty)
     }
 
     @Test("a figure can be ignored but not turned into a paragraph")
@@ -163,7 +164,7 @@ struct CorrectionSetTests {
         var set = CorrectionSet()
         set.setType(.heading(level: 2), for: anchor(1, 0.1))
         var moved = base
-        moved.blockSources[2] = BlockSource(page: 1, box: box(0.11, height: 0.09))
+        moved.locatedBlocks[2].source = BlockSource(page: 1, box: box(0.11, height: 0.09))
         let result = set.applying(to: moved)
         #expect(result.unapplied.isEmpty)
         #expect(result.conversion.document.blocks[2].isHeading)
@@ -174,7 +175,7 @@ struct CorrectionSetTests {
         var set = CorrectionSet()
         set.setType(.heading(level: 2), for: anchor(0, 0.3))
         var moved = base
-        moved.blockSources[1] = BlockSource(page: 1, box: box(0.3))
+        moved.locatedBlocks[1].source = BlockSource(page: 1, box: box(0.3))
         #expect(set.applying(to: moved).unapplied.count == 1)
     }
 

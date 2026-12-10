@@ -130,20 +130,3 @@ public struct PageFurniture: Sendable, Equatable, Codable {
         self.style = style
     }
 }
-
-/// The ``BlockStyle`` of everything layout analysis recognized in a document:
-/// what the style overview is computed from.
-public struct BlockStyles: Sendable, Equatable, Codable {
-    /// One per block of ``DocumentLayout/blocks``, in the same order.
-    public var blocks: [BlockStyle]
-    /// One per note of ``DocumentLayout/notes``, in the same order.
-    public var notes: [BlockStyle]
-    /// The page furniture of every page, in page order, top to bottom.
-    public var pageFurniture: [PageFurniture]
-
-    public init(blocks: [BlockStyle] = [], notes: [BlockStyle] = [], pageFurniture: [PageFurniture] = []) {
-        self.blocks = blocks
-        self.notes = notes
-        self.pageFurniture = pageFurniture
-    }
-}

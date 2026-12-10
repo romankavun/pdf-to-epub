@@ -1,3 +1,4 @@
+import Conversion
 import DocumentModel
 import Foundation
 import LayoutAnalysis
@@ -37,9 +38,24 @@ public struct DocumentSnapshot: Codable, Equatable, Sendable {
     /// `true` when the document has a cover image; absent otherwise.
     public var hasCover: Bool?
 
-    /// - Parameter styles: The conversion's styles, whose deciding rules the
-    ///   snapshot records.
-    public init(document: Document, unlinkedReferences: Int, unlinkedNotes: Int, styles: BlockStyles? = nil) {
+    /// The snapshot of `conversion`, with the deciding rule of every block
+    /// and note that has a block style.
+    public init(_ conversion: Conversion) {
+        self.init(
+            document: conversion.document, unlinkedReferences: conversion.unlinkedReferences,
+            unlinkedNotes: conversion.unlinkedNotes, blockStyles: conversion.locatedBlocks.map(\.style),
+            noteStyles: conversion.locatedNotes.map(\.style)
+        )
+    }
+
+    /// - Parameters:
+    ///   - blockStyles: The block style of each block, whose deciding rule the
+    ///     snapshot records; none for a block without one.
+    ///   - noteStyles: The block style of each note text, likewise.
+    public init(
+        document: Document, unlinkedReferences: Int, unlinkedNotes: Int,
+        blockStyles: [BlockStyle?] = [], noteStyles: [BlockStyle?] = []
+    ) {
         let labels = Dictionary(uniqueKeysWithValues: document.notes.map { ($0.id, $0.label) })
         blocks = document.chapters.flatMap(\.blocks).map { block in
             let references = block.referencedNoteIDs.map { labels[$0] ?? "?" }
@@ -55,13 +71,11 @@ public struct DocumentSnapshot: Codable, Equatable, Sendable {
             case let .figure(figure): return BlockEntry(kind: "figure", text: figure.caption.plainText, notes: notes)
             }
         }
-        if let styles {
-            for index in blocks.indices where styles.blocks.indices.contains(index) {
-                blocks[index].rule = styles.blocks[index].rule.rawValue
-            }
+        for index in blocks.indices where blockStyles.indices.contains(index) {
+            blocks[index].rule = blockStyles[index]?.rule.rawValue
         }
         notes = document.notes.enumerated().map { index, note in
-            let rule = styles.flatMap { $0.notes.indices.contains(index) ? $0.notes[index].rule.rawValue : nil }
+            let rule = noteStyles.indices.contains(index) ? noteStyles[index]?.rule.rawValue : nil
             return NoteEntry(label: note.label, text: note.content.plainText, rule: rule)
         }
         self.unlinkedReferences = unlinkedReferences

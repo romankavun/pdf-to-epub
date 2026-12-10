@@ -56,9 +56,9 @@ Linked note references appear as the note's label, raised and coloured.
 [style](styles.md) of the document, so a rule that went wrong the same way on
 many pages stands out without reading every page (design:
 [proposal](../proposals/style-overview.md)). It is off every time the review
-opens; while it is shown the window is at least 1180 pt wide. For a project
-saved before styles were kept (format version 1) *Styles* is disabled, and its
-help says to *Start over* to see them.
+opens; while it is shown the window is at least 1180 pt wide. When no block
+has a style *Styles* is disabled (projects saved before styles were kept no
+longer open at all: [projects](projects.md)).
 
 - **The list** groups styles by type: Heading 1, 2, 3…, paragraphs, figures
   and captions, note texts, page furniture (running headers and page

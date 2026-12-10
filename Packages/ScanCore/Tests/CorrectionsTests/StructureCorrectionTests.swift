@@ -22,9 +22,9 @@ struct StructureCorrectionTests {
         #expect(conversion.document.blocks[1] == .paragraph([
             "Clean text", .noteReference("note-1"), " goes on.", " ", "He read ", .emphasis("Журавeль"), " aloud.",
         ]))
-        #expect(conversion.blockSources.count == 4)
-        let source = conversion.blockSources[1]
-        #expect(source.start == base.blockSources[1].start)
+        #expect(conversion.locatedBlocks.count == 4)
+        let source = conversion.locatedBlocks[1].source
+        #expect(source.start == base.locatedBlocks[1].source.start)
         #expect(source.areas.map(\.page) == [0, 1])
         #expect(result.unapplied.isEmpty)
     }
@@ -105,11 +105,11 @@ struct StructureCorrectionTests {
         #expect(conversion.document.blocks.count == 6)
         #expect(conversion.document.blocks[1] == .paragraph(["Clean text", .noteReference("note-1")]))
         #expect(conversion.document.blocks[2] == .paragraph(["goes on."]))
-        #expect(conversion.blockSources.count == 6)
-        let (first, second) = (conversion.blockSources[1], conversion.blockSources[2])
+        #expect(conversion.locatedBlocks.count == 6)
+        let (first, second) = (conversion.locatedBlocks[1].source, conversion.locatedBlocks[2].source)
         #expect(first.box.minY == 0.3)
         #expect(abs(first.box.maxY - second.box.minY) < 1e-9)
-        #expect(abs(second.box.maxY - base.blockSources[1].box.maxY) < 1e-9)
+        #expect(abs(second.box.maxY - base.locatedBlocks[1].source.box.maxY) < 1e-9)
         #expect(first.page == 0 && second.page == 0)
         #expect(result.unapplied.isEmpty)
     }
@@ -118,7 +118,7 @@ struct StructureCorrectionTests {
     func splitParts() {
         var set = CorrectionSet()
         set.split(anchor(0, 0.3), at: 11, of: text)
-        let parts = set.applying(to: base).conversion.blockSources
+        let parts = set.applying(to: base).conversion.locatedBlocks.map(\.source)
         set.setType(.heading(level: 2), for: BlockAnchor(parts[2]))
         let result = set.applying(to: base)
         #expect(result.conversion.document.blocks[1] == .paragraph(["Clean text", .noteReference("note-1")]))
@@ -134,7 +134,7 @@ struct StructureCorrectionTests {
         let cut = "Clean text\u{FFFC} goes on.".count
         set.split(anchor(0, 0.3), at: cut + 1, of: mergedText)
         let result = set.applying(to: base)
-        #expect(merged.blockSources[1].areas.count == 2)
+        #expect(merged.locatedBlocks[1].source.areas.count == 2)
         #expect(result.unapplied.isEmpty)
         #expect(result.conversion.document.blocks[1] == .paragraph([
             "Clean text",
@@ -142,7 +142,7 @@ struct StructureCorrectionTests {
             " goes on.",
         ]))
         #expect(result.conversion.document.blocks[2] == .paragraph(["He read ", .emphasis("Журавeль"), " aloud."]))
-        let sources = result.conversion.blockSources
+        let sources = result.conversion.locatedBlocks.map(\.source)
         #expect(sources[1].areas.map(\.page) == [0])
         #expect(sources[2].areas.map(\.page) == [1])
     }
@@ -187,24 +187,24 @@ struct StructureCorrectionTests {
     @Test("a note text split in two keeps the first part as the note, the rest becomes a paragraph in reading order")
     func splitNote() {
         var set = CorrectionSet()
-        set.split(BlockAnchor(base.noteSources[0]), at: 11, of: "Note about Журавeль.")
+        set.split(BlockAnchor(base.locatedNotes[0].source), at: 11, of: "Note about Журавeль.")
         let result = set.applying(to: base)
         let conversion = result.conversion
         #expect(conversion.document.notes[0].content == ["Note about"])
-        #expect(conversion.noteSources.count == 1)
+        #expect(conversion.locatedNotes.count == 1)
         #expect(conversion.document.blocks.count == 6)
         #expect(conversion.document.blocks[5] == .paragraph(["Журавeль."]))
-        #expect(conversion.blockSources.count == 6)
-        #expect(conversion.blockSources[5].page == 1)
+        #expect(conversion.locatedBlocks.count == 6)
+        #expect(conversion.locatedBlocks[5].source.page == 1)
         #expect(result.unapplied.isEmpty)
     }
 
     @Test("the rest of a split note goes among the blocks by its place on the page")
     func splitNoteOrder() {
         var moved = base
-        moved.noteSources[0] = BlockSource(page: 0, box: box(0.2, height: 0.05))
+        moved.locatedNotes[0].source = BlockSource(page: 0, box: box(0.2, height: 0.05))
         var set = CorrectionSet()
-        set.split(BlockAnchor(moved.noteSources[0]), at: 11, of: "Note about Журавeль.")
+        set.split(BlockAnchor(moved.locatedNotes[0].source), at: 11, of: "Note about Журавeль.")
         let blocks = set.applying(to: moved).conversion.document.blocks
         #expect(blocks[1] == .paragraph(["Журавeль."]))
     }
@@ -215,19 +215,19 @@ struct StructureCorrectionTests {
         let tail = "ЯЛИНКА Слов'янські традиційні уявлення"
         let text = head + tail
         var conversion = base
-        conversion.document.notes[0].content = [.text(text)]
+        conversion.locatedNotes[0].note.content = [.text(text)]
         var source = BlockSource(page: 0, box: CGRect(x: 0.1, y: 0.7, width: 0.8, height: 0.12))
         source.continuations = [
             PageArea(page: 1, box: CGRect(x: 0.1, y: 0.1, width: 0.1, height: 0.03)),
             PageArea(page: 1, box: CGRect(x: 0.1, y: 0.16, width: 0.3, height: 0.03)),
         ]
-        conversion.noteSources = [source]
+        conversion.locatedNotes[0].source = source
         var set = CorrectionSet()
         set.split(BlockAnchor(source), at: head.count, of: text)
         let result = set.applying(to: conversion).conversion
-        #expect(result.noteSources[0].areas.count == 1)
-        #expect(result.noteSources[0].page == 0)
-        let rest = result.blockSources.first { $0.box.width < 0.2 }
+        #expect(result.locatedNotes[0].source.areas.count == 1)
+        #expect(result.locatedNotes[0].source.page == 0)
+        let rest = result.locatedBlocks.map(\.source).first { $0.box.width < 0.2 }
         #expect(rest?.areas.count == 2)
     }
 
@@ -235,10 +235,10 @@ struct StructureCorrectionTests {
     func splitTailOnly() {
         let text = String(repeating: "слово ", count: 40)
         var conversion = base
-        conversion.document.chapters[0].blocks[1] = .paragraph([.text(text)])
+        conversion.locatedBlocks[1].block = .paragraph([.text(text)])
         var set = CorrectionSet()
         set.split(anchor(0, 0.3), at: 6 * 39, of: text)
-        let sources = set.applying(to: conversion).conversion.blockSources
+        let sources = set.applying(to: conversion).conversion.locatedBlocks.map(\.source)
         #expect(sources[1].box.height > 0.09 * 0.85)
         #expect(sources[2].box.height < 0.02)
     }
@@ -251,10 +251,9 @@ struct StructureCorrectionTests {
         set.merge(anchor(0, 0.3), with: anchor(1, 0.1), texts: ("", ""))
         set.split(anchor(1, 0.5), at: 6, of: "Журавeль again, and Журавeльем too.")
         var rerun = base
-        rerun.blockSources = rerun.blockSources.map { source in
-            var moved = source
-            moved.start.box = moved.start.box.offsetBy(dx: 0.004, dy: -0.006)
-            return moved
+        for index in rerun.locatedBlocks.indices {
+            rerun.locatedBlocks[index].source.start.box = rerun.locatedBlocks[index].source.start.box
+                .offsetBy(dx: 0.004, dy: -0.006)
         }
         let result = set.applying(to: rerun)
         #expect(result.unapplied.isEmpty)

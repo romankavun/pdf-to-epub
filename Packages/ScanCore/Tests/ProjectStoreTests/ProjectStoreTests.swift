@@ -8,44 +8,44 @@ import ProjectStore
 import Testing
 
 private func sampleConversion(imageBytes: [UInt8] = [1, 2, 3], title: String = "T") -> Conversion {
-    let document = Document(
+    let blocks: [Block] = [
+        .heading(level: 1, content: ["One"]),
+        .paragraph(["Text", .noteReference("note-1"), .emphasis(" more")]),
+        .figure(Figure(imageID: "figure-001", alternativeText: "", caption: ["Fig."])),
+    ]
+    let styles = [
+        BlockStyle(rule: .largerThanText, lineHeight: 1.8, ink: 1.1, alignment: .centered, width: 0.4),
+        BlockStyle(rule: .paragraph, alignment: .indented, lineCount: 4, spaceAbove: 2.5, spaceBelow: 1),
+        nil,
+    ]
+    return Conversion(
         metadata: DocumentMetadata(identifier: "urn:test", title: title, author: "A", language: "uk"),
-        chapters: [Chapter(title: "One", blocks: [
-            .heading(level: 1, content: ["One"]),
-            .paragraph(["Text", .noteReference("note-1"), .emphasis(" more")]),
-            .figure(Figure(imageID: "figure-001", alternativeText: "", caption: ["Fig."])),
-        ])],
-        notes: [Note(id: "note-1", label: "1", content: ["Note."])],
+        locatedBlocks: blocks.indices.map { index in
+            LocatedBlock(
+                blocks[index],
+                source: BlockSource(page: 0, box: CGRect(x: 0.1, y: 0.2 * Double(index), width: 0.8, height: 0.1)),
+                style: styles[index]
+            )
+        },
+        locatedNotes: [LocatedNote(
+            Note(id: "note-1", label: "1", content: ["Note."]),
+            source: BlockSource(page: 1, box: CGRect(x: 0.1, y: 0.8, width: 0.8, height: 0.1)),
+            style: BlockStyle(rule: .noteText, lineHeight: 0.8, zone: .bottom, opensWithNoteLabel: true)
+        )],
+        pageFurniture: [PageFurniture(
+            area: PageArea(page: 1, box: CGRect(x: 0.45, y: 0.95, width: 0.1, height: 0.02)), text: "12",
+            style: BlockStyle(rule: .pageNumber, width: 0.1, zone: .bottom)
+        )],
         images: [ImageResource(
             id: "figure-001",
             filename: "figure-001.png",
             mediaType: "image/png",
             data: Data(imageBytes)
         )],
-        coverImageID: "figure-001"
-    )
-    return Conversion(
-        document: document,
-        unlinkedReferences: 2,
-        unlinkedNotes: 1,
+        coverImageID: "figure-001",
         pageURLs: [URL(fileURLWithPath: "/scans/1.png"), URL(fileURLWithPath: "/scans/2.png")],
-        blockSources: (0 ..< 3).map { BlockSource(
-            page: 0,
-            box: CGRect(x: 0.1, y: 0.2 * Double($0), width: 0.8, height: 0.1)
-        ) },
-        noteSources: [BlockSource(page: 1, box: CGRect(x: 0.1, y: 0.8, width: 0.8, height: 0.1))],
-        styles: BlockStyles(
-            blocks: [
-                BlockStyle(rule: .largerThanText, lineHeight: 1.8, ink: 1.1, alignment: .centered, width: 0.4),
-                BlockStyle(rule: .paragraph, alignment: .indented, lineCount: 4, spaceAbove: 2.5, spaceBelow: 1),
-                BlockStyle(rule: .captionByLabel, width: 0.3, isUnderPicture: true),
-            ],
-            notes: [BlockStyle(rule: .noteText, lineHeight: 0.8, zone: .bottom, opensWithNoteLabel: true)],
-            pageFurniture: [PageFurniture(
-                area: PageArea(page: 1, box: CGRect(x: 0.45, y: 0.95, width: 0.1, height: 0.02)), text: "12",
-                style: BlockStyle(rule: .pageNumber, width: 0.1, zone: .bottom)
-            )]
-        )
+        unlinkedReferences: 2,
+        unlinkedNotes: 1
     )
 }
 
@@ -145,39 +145,41 @@ struct ProjectStoreTests {
             try store.create(sampleConversion(), at: url)
             let file = url.appendingPathComponent("project.json")
             let json = try String(contentsOf: file, encoding: .utf8)
-                .replacingOccurrences(of: "\"formatVersion\" : 2", with: "\"formatVersion\" : 99")
+                .replacingOccurrences(of: "\"formatVersion\" : 3", with: "\"formatVersion\" : 99")
             try Data(json.utf8).write(to: file)
             #expect(throws: ProjectStoreError.unsupportedVersion(99)) { try store.load(from: url) }
         }
     }
 
-    @Test("the styles of a conversion come back with the project")
-    func stylesRoundTrip() throws {
+    @Test("located blocks and notes come back with their sources, block styles and page furniture")
+    func locatedRoundTrip() throws {
         try withFolder { folder in
             let url = folder.appendingPathComponent("Document.scanproject")
             let conversion = sampleConversion()
             try store.create(conversion, at: url)
-            #expect(try store.load(from: url).conversion.styles == conversion.styles)
-            #expect(conversion.styles != nil)
+            let loaded = try store.load(from: url).conversion
+            #expect(loaded.locatedBlocks == conversion.locatedBlocks)
+            #expect(loaded.locatedNotes == conversion.locatedNotes)
+            #expect(loaded.pageFurniture == conversion.pageFurniture)
+            let json = try String(contentsOf: url.appendingPathComponent("project.json"), encoding: .utf8)
+            #expect(json.contains("\"formatVersion\" : 3"))
         }
     }
 
-    @Test("a version 1 project, written before styles were kept, loads without styles")
-    func versionOne() throws {
+    @Test("a project of format 1 or 2 is refused as unsupported", arguments: [1, 2])
+    func olderFormat(version: Int) throws {
         try withFolder { folder in
             let url = folder.appendingPathComponent("Document.scanproject")
             try store.create(sampleConversion(), at: url)
             let file = url.appendingPathComponent("project.json")
-            var json = try #require(
-                try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any]
-            )
-            json["formatVersion"] = 1
-            json["styles"] = nil
+            // The shape of format 2: a document's chapters and parallel lists.
+            let json: [String: Any] = [
+                "formatVersion": version, "chapters": [], "notes": [], "images": [], "pageURLs": [],
+                "blockSources": [], "noteSources": [], "unlinkedReferences": 0, "unlinkedNotes": 0,
+                "metadata": ["identifier": "urn:test", "title": "T", "language": "uk"],
+            ]
             try JSONSerialization.data(withJSONObject: json).write(to: file)
-
-            let conversion = try store.load(from: url).conversion
-            #expect(conversion.styles == nil)
-            #expect(conversion.document == sampleConversion().document)
+            #expect(throws: ProjectStoreError.unsupportedVersion(version)) { try store.load(from: url) }
         }
     }
 
@@ -195,7 +197,7 @@ struct ProjectStoreTests {
     func unsafeImageName() throws {
         try withFolder { folder in
             var conversion = sampleConversion()
-            conversion.document.images[0].filename = "../evil.png"
+            conversion.images[0].filename = "../evil.png"
             let url = folder.appendingPathComponent("Document.scanproject")
             #expect(throws: ProjectStoreError.invalidImageName("../evil.png")) { try store.create(conversion, at: url) }
             #expect(!FileManager.default.fileExists(atPath: url.path))

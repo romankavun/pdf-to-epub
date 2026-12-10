@@ -4,47 +4,79 @@ import LayoutAnalysis
 import OCR
 import Preprocessing
 
-/// The outcome of converting a document: the document and what could not be
-/// resolved on the way, for the user to review.
+/// The outcome of converting a document: its located blocks and notes and
+/// what could not be resolved on the way, for the user to review.
+///
+/// The ``document`` is built from the located blocks and notes; nothing
+/// keeps blocks and their places in separate lists (ADR 0012).
 public struct Conversion: Sendable, Equatable {
-    public var document: Document
+    public var metadata: DocumentMetadata
+    /// Headings, paragraphs and figures in reading order, each with its block
+    /// source and, as recognition produced it, its block style.
+    /// ``LayoutAnalysis/BlockSource/page`` indexes ``pageURLs``.
+    public var locatedBlocks: [LocatedBlock]
+    /// The notes that text refers to, each with the block source and block
+    /// style of its note text.
+    public var locatedNotes: [LocatedNote]
+    /// The lines left out of the document as page furniture, kept so the
+    /// style overview can show them.
+    public var pageFurniture: [PageFurniture]
+    /// Image files used by figures and the cover.
+    public var images: [ImageResource]
+    /// The image of ``images`` used as the cover, if any.
+    public var coverImageID: ImageResource.ID?
+    /// The page images the document was converted from, in reading order.
+    public var pageURLs: [URL]
     /// Note references left in the text as plain labels because no note
     /// could be matched to them.
     public var unlinkedReferences: Int
     /// Note texts left in the body as paragraphs because nothing refers to
     /// them.
     public var unlinkedNotes: Int
-    /// The page images the document was converted from, in reading order.
-    public var pageURLs: [URL]
-    /// The origin of each block of ``Document/blocks``, in the same order;
-    /// ``BlockSource/page`` indexes ``pageURLs``.
-    public var blockSources: [BlockSource]
-    /// Where the text of each note of ``Document/notes`` lies, in the same
-    /// order; ``BlockSource/page`` indexes ``pageURLs``.
-    public var noteSources: [BlockSource]
-    /// How each block and note looked and why it got its type, and the page
-    /// furniture left out of the document: what the style overview is made
-    /// from. `nil` for a project saved before styles were kept (project
-    /// format version 1), which has no styles to show; never re-created,
-    /// since a project is never converted again (ADR 0011).
-    public var styles: BlockStyles?
 
     public init(
-        document: Document,
-        unlinkedReferences: Int = 0,
-        unlinkedNotes: Int = 0,
+        metadata: DocumentMetadata,
+        locatedBlocks: [LocatedBlock],
+        locatedNotes: [LocatedNote] = [],
+        pageFurniture: [PageFurniture] = [],
+        images: [ImageResource] = [],
+        coverImageID: ImageResource.ID? = nil,
         pageURLs: [URL] = [],
-        blockSources: [BlockSource] = [],
-        noteSources: [BlockSource] = [],
-        styles: BlockStyles? = nil
+        unlinkedReferences: Int = 0,
+        unlinkedNotes: Int = 0
     ) {
-        self.document = document
-        self.styles = styles
+        self.metadata = metadata
+        self.locatedBlocks = locatedBlocks
+        self.locatedNotes = locatedNotes
+        self.pageFurniture = pageFurniture
+        self.images = images
+        self.coverImageID = coverImageID
         self.pageURLs = pageURLs
-        self.blockSources = blockSources
-        self.noteSources = noteSources
         self.unlinkedReferences = unlinkedReferences
         self.unlinkedNotes = unlinkedNotes
+    }
+
+    /// The document for the review and the EPUB: the blocks cut into
+    /// chapters (``DocumentModel/Chapter/chapters(from:fallbackTitle:)``),
+    /// the notes, the images.
+    public var document: Document {
+        Document(
+            metadata: metadata,
+            chapters: Chapter.chapters(from: blocks, fallbackTitle: metadata.title),
+            notes: notes,
+            images: images,
+            coverImageID: coverImageID
+        )
+    }
+
+    /// The blocks of ``locatedBlocks`` alone, in reading order.
+    public var blocks: [Block] {
+        locatedBlocks.map(\.block)
+    }
+
+    /// The notes of ``locatedNotes`` alone.
+    public var notes: [Note] {
+        locatedNotes.map(\.note)
     }
 }
 
@@ -157,17 +189,10 @@ public struct DocumentConverter: Sendable {
             progress(pages.count, pageURLs.count)
         }
         let layout = (profile == .scannedPage ? analyzer.forScannedPages : analyzer).layout(of: pages)
-        let document = Document(
-            metadata: metadata,
-            chapters: Self.chapters(from: layout.blocks, fallbackTitle: metadata.title),
-            notes: layout.notes,
-            images: images,
-            coverImageID: coverImageID
-        )
         return Conversion(
-            document: document, unlinkedReferences: layout.unlinkedReferences, unlinkedNotes: layout.unlinkedNotes,
-            pageURLs: preparedURLs, blockSources: layout.sources, noteSources: layout.noteSources,
-            styles: layout.styles
+            metadata: metadata, locatedBlocks: layout.locatedBlocks, locatedNotes: layout.locatedNotes,
+            pageFurniture: layout.pageFurniture, images: images, coverImageID: coverImageID, pageURLs: preparedURLs,
+            unlinkedReferences: layout.unlinkedReferences, unlinkedNotes: layout.unlinkedNotes
         )
     }
 
@@ -184,10 +209,5 @@ public struct DocumentConverter: Sendable {
 
     private static func image(id: ImageResource.ID, data: Data) -> ImageResource {
         ImageResource(id: id, filename: id + ".png", mediaType: "image/png", data: data)
-    }
-
-    /// Splits blocks into chapters; see ``Chapter/chapters(from:fallbackTitle:)``.
-    static func chapters(from blocks: [Block], fallbackTitle: String) -> [Chapter] {
-        Chapter.chapters(from: blocks, fallbackTitle: fallbackTitle)
     }
 }

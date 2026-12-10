@@ -27,7 +27,7 @@ public final class ProjectModel {
     /// The document with the corrections applied: what is reviewed and exported.
     public private(set) var conversion: Conversion
     /// Blocks the user left out of the document.
-    public private(set) var ignored: [IgnoredBlock] = []
+    public private(set) var ignored: [LocatedBlock] = []
     /// Words the review no longer flags, lowercased. Kept in the project
     /// beside the corrections but not part of them, so they are not undone.
     public private(set) var ignoredWords: Set<String>
@@ -179,8 +179,8 @@ public final class ProjectModel {
     /// type `type`, which the user has not decided about themselves. Used to
     /// offer a correction for them after the user made it for one block.
     public func similarBlocks(like anchor: BlockAnchor, thatAre type: BlockType) -> [BlockAnchor] {
-        guard let source = conversion.blockSources.first(where: { anchor.matches($0) }) else { return [] }
-        return SimilarBlocks.anchors(like: source, ofType: type, in: conversion)
+        guard let (_, located) = conversion.locatedBlocks.atPlace(of: anchor) else { return [] }
+        return SimilarBlocks.anchors(like: located.source, ofType: type, in: conversion)
             .filter { corrections.type(for: $0) == nil }
     }
 
@@ -195,17 +195,8 @@ public final class ProjectModel {
     /// edits and types.
     private func structuredText(at anchor: BlockAnchor) -> String? {
         let structured = corrections.structured(from: base)
-        if structured.blockSources.count == structured.document.blocks.count,
-           let index = structured.blockSources.firstIndex(where: { anchor.matches($0) })
-        {
-            return structured.document.blocks[index].textContent.canonicalText
-        }
-        if structured.noteSources.count == structured.document.notes.count,
-           let index = structured.noteSources.firstIndex(where: { anchor.matches($0) })
-        {
-            return structured.document.notes[index].content.canonicalText
-        }
-        return nil
+        return structured.locatedBlocks.atPlace(of: anchor)?.element.block.content.canonicalText
+            ?? structured.locatedNotes.atPlace(of: anchor)?.element.note.content.canonicalText
     }
 
     private func change(_ edit: (inout CorrectionSet) -> Void) {
@@ -237,15 +228,6 @@ public final class ProjectModel {
             saveError = nil
         } catch {
             saveError = String(describing: error)
-        }
-    }
-}
-
-private extension Block {
-    var textContent: [Inline] {
-        switch self {
-        case let .heading(_, content), let .paragraph(content): content
-        case let .figure(figure): figure.caption
         }
     }
 }

@@ -14,27 +14,28 @@ enum LostText {
     /// of it; an ordinary illustration in the flow of text covers far less.
     static let minimumCoverage = 0.6
 
-    /// The indices in ``Document/blocks`` of the figures that are the only
+    /// The indices in ``Conversion/Conversion/locatedBlocks`` of the figures that are the only
     /// content of their page, have no caption, and cover at least
     /// ``minimumCoverage`` of the text area.
     ///
     /// A full-page plate without a caption is flagged too: the warning asks
     /// the user to look, and a caption or *Ignore* answers it.
     static func figures(in conversion: Conversion) -> Set<Int> {
-        let blocks = conversion.document.blocks
-        let sources = zip(blocks, conversion.blockSources)
+        let blocks = conversion.locatedBlocks
+        let noteSources = conversion.locatedNotes.map(\.source)
         var contentCount: [Int: Int] = [:]
-        for source in conversion.blockSources + conversion.noteSources {
+        for source in blocks.map(\.source) + noteSources {
             for page in Set(source.areas.map(\.page)) {
                 contentCount[page, default: 0] += 1
             }
         }
-        let textBoxes = sources.filter { !$0.0.isFigure }.flatMap { $0.1.areas.map(\.box) }
-            + conversion.noteSources.flatMap { $0.areas.map(\.box) }
+        let textBoxes = blocks.filter { !$0.block.isFigure }.flatMap { $0.source.areas.map(\.box) }
+            + noteSources.flatMap { $0.areas.map(\.box) }
         let area = textArea(of: textBoxes)
         var result: Set<Int> = []
-        for (index, (block, source)) in sources.enumerated() {
-            guard case let .figure(figure) = block, figure.caption.isEmpty, source.continuations.isEmpty,
+        for (index, located) in blocks.enumerated() {
+            let source = located.source
+            guard case let .figure(figure) = located.block, figure.caption.isEmpty, source.continuations.isEmpty,
                   contentCount[source.page] == 1
             else { continue }
             let covered = source.box.intersection(area)

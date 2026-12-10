@@ -37,63 +37,45 @@ struct NoteLinker {
         var position: Int
     }
 
-    /// - Parameters:
-    ///   - sources: The origin of each block of `drafts`.
-    ///   - styles: The style of each block of `drafts`; empty for none.
-    func layout(of drafts: [DraftBlock], sources: [BlockSource], styles: [BlockStyle] = []) -> DocumentLayout {
-        var bodies = bodies(in: drafts)
-        let (links, unlinkedReferences) = link(drafts, to: &bodies)
+    /// The located blocks and notes of `drafts`. A linked note text leaves
+    /// the flow of blocks as one piece: its block source and block style go
+    /// with it to the note.
+    func layout(of drafts: [LocatedDraft]) -> DocumentLayout {
+        let draftBlocks = drafts.map(\.block)
+        var bodies = bodies(in: draftBlocks)
+        let (links, unlinkedReferences) = link(draftBlocks, to: &bodies)
 
-        var blocks: [Block] = []
-        var kept: [BlockSource] = []
-        var keptStyles: [BlockStyle] = []
-        // The origin and style of every note text, linked or not.
-        var noteSources: [BlockSource] = []
-        var noteStyles: [BlockStyle] = []
-        var noteIndex = 0
-        for (index, (draft, source)) in zip(drafts, sources).enumerated() {
-            let style = styles.indices.contains(index) ? styles[index] : nil
-            defer {
-                // A linked note leaves the flow of blocks, and its source and style with it.
-                if kept.count < blocks.count {
-                    kept.append(source)
-                    style.map { keptStyles.append($0) }
-                }
-            }
-            switch draft {
+        var blocks: [LocatedBlock] = []
+        // Every note text, linked or not, in the order of `bodies`.
+        var noteTexts: [LocatedDraft] = []
+        for draft in drafts {
+            let block: Block
+            switch draft.block {
             case let .heading(level, pieces):
-                blocks.append(.heading(level: level, content: inlines(pieces, links: links)))
+                block = .heading(level: level, content: inlines(pieces, links: links))
             case let .paragraph(pieces):
-                blocks.append(.paragraph(inlines(pieces, links: links)))
+                block = .paragraph(inlines(pieces, links: links))
             case let .figure(imageID, caption):
                 let caption = inlines(caption, links: links)
-                blocks.append(.figure(Figure(imageID: imageID, alternativeText: "", caption: caption)))
+                block = .figure(Figure(imageID: imageID, alternativeText: "", caption: caption))
             case .note:
-                noteSources.append(source)
-                style.map { noteStyles.append($0) }
-                let body = bodies[noteIndex]
-                noteIndex += 1
-                if !body.isReferenced {
-                    blocks.append(.paragraph(inlines([.text(body.label + " ")] + body.content)))
-                }
+                let body = bodies[noteTexts.count]
+                noteTexts.append(draft)
+                guard !body.isReferenced else { continue }
+                block = .paragraph(inlines([.text(body.label + " ")] + body.content))
             }
+            blocks.append(LocatedBlock(block, source: draft.source, style: draft.style))
         }
-        let notes = bodies.enumerated().filter(\.element.isReferenced).map { index, body in
+        let notes = zip(bodies, noteTexts).enumerated().filter(\.element.0.isReferenced).map { index, pair in
+            let (body, text) = pair
             // A reference inside a note stays text: notes do not nest.
-            Note(id: Self.noteID(index), label: body.label, content: inlines(body.content))
+            let note = Note(id: Self.noteID(index), label: body.label, content: inlines(body.content))
+            return LocatedNote(note, source: text.source, style: text.style)
         }
         return DocumentLayout(
-            blocks: blocks, sources: kept, notes: notes,
-            noteSources: bodies.indices.filter { bodies[$0].isReferenced }.map { noteSources[$0] },
-            unlinkedReferences: unlinkedReferences,
-            unlinkedNotes: bodies.count { !$0.isReferenced },
-            styles: BlockStyles(blocks: keptStyles, notes: noteStyles.isEmpty ? [] : linkedStyles(noteStyles, bodies))
+            locatedBlocks: blocks, locatedNotes: notes, unlinkedReferences: unlinkedReferences,
+            unlinkedNotes: bodies.count { !$0.isReferenced }
         )
-    }
-
-    /// The styles of the note texts that something refers to.
-    private func linkedStyles(_ styles: [BlockStyle], _ bodies: [Body]) -> [BlockStyle] {
-        bodies.indices.filter { bodies[$0].isReferenced && styles.indices.contains($0) }.map { styles[$0] }
     }
 
     /// Links every reference in `drafts` to a note of `bodies`, marking the

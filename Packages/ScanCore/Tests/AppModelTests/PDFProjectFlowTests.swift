@@ -5,6 +5,7 @@ import DocumentModel
 import Foundation
 import Importing
 import Testing
+import TestSupport
 
 /// Real PDF drawing and a real project bundle; only recognition is faked.
 private struct RecognitionFreePipeline: ConversionPipeline {
@@ -31,7 +32,7 @@ private struct RecognitionFreePipeline: ConversionPipeline {
         progress _: @escaping @Sendable (Int, Int) -> Void
     ) async throws -> Conversion {
         let document = Document(metadata: metadata, chapters: [Chapter(title: "T", blocks: [.paragraph(["Text."])])])
-        return Conversion(document: document, pageURLs: pageURLs)
+        return Conversion(madeUpSourcesFor: document, pageURLs: pageURLs)
     }
 
     func export(_: Document, to _: URL) async throws {}

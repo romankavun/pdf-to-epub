@@ -27,8 +27,9 @@ private func styles(_ blocks: [(Block, BlockStyle, BlockSource)], notes: [(Block
                     furniture: [PageFurniture] = []) -> [Style]
 {
     StyleGrouping.styles(
-        blocks: blocks.map(\.0), blockSources: blocks.map(\.2), noteSources: notes.map(\.1),
-        styles: BlockStyles(blocks: blocks.map(\.1), notes: notes.map(\.0), pageFurniture: furniture)
+        blocks: blocks.map { LocatedBlock($0.0, source: $0.2, style: $0.1) },
+        notes: notes.map { LocatedNote(Note(id: "note", label: "1", content: []), source: $0.1, style: $0.0) },
+        pageFurniture: furniture
     )
 }
 

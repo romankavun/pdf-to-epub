@@ -26,10 +26,9 @@ public enum SimilarBlocks {
         like reference: BlockSource, ofType type: BlockType, in conversion: Conversion
     ) -> [BlockAnchor] {
         let referenceAnchor = BlockAnchor(reference)
-        let blocks = conversion.document.blocks
-        guard conversion.blockSources.count == blocks.count else { return [] }
-        return zip(blocks, conversion.blockSources).compactMap { block, source in
-            guard blockType(of: block) == type, source.continuations.isEmpty,
+        return conversion.locatedBlocks.compactMap { located in
+            let source = located.source
+            guard blockType(of: located.block) == type, source.continuations.isEmpty,
                   !referenceAnchor.matches(source), looksLike(source.box, reference.box)
             else { return nil }
             return BlockAnchor(source)

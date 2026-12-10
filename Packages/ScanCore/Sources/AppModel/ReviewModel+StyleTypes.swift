@@ -1,4 +1,5 @@
 import Corrections
+import LayoutAnalysis
 import Styles
 
 public extension ReviewModel {
@@ -42,8 +43,9 @@ public extension ReviewModel {
             return StyleTypeChange(style: style.id, type: type, changed: 0, skipped: 0)
         }
         let anchors = style.members.compactMap { member -> BlockAnchor? in
-            guard case let .block(index) = member, project.base.blockSources.indices.contains(index) else { return nil }
-            return BlockAnchor(project.base.blockSources[index])
+            let blocks = project.base.locatedBlocks
+            guard case let .block(index) = member, blocks.indices.contains(index) else { return nil }
+            return BlockAnchor(blocks[index].source)
         }
         let changing = anchors.filter(isAsRecognized)
         cancelEditing()
@@ -66,7 +68,7 @@ extension ReviewModel {
     private func isAsRecognized(_ anchor: BlockAnchor) -> Bool {
         let corrections = project.corrections
         guard corrections.type(for: anchor) == nil,
-              project.conversion.blockSources.contains(where: { anchor.matches($0) })
+              project.conversion.locatedBlocks.atPlace(of: anchor) != nil
         else { return false }
         return !corrections.corrections.contains { correction in
             switch correction {

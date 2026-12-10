@@ -152,8 +152,8 @@ struct DocumentConverterTests {
 
         #expect(conversion.pageURLs == urls)
         #expect(conversion.document.blocks.count == 5)
-        #expect(conversion.blockSources.map(\.page) == [0, 1, 1, 2, 2])
-        let rules = try #require(conversion.styles).blocks.map(\.rule)
+        #expect(conversion.locatedBlocks.map(\.source).map(\.page) == [0, 1, 1, 2, 2])
+        let rules = conversion.locatedBlocks.map(\.style?.rule)
         #expect(rules == [.paragraph, .largerThanText, .paragraph, .largerThanText, .paragraph])
     }
 
@@ -307,7 +307,7 @@ struct DocumentConverterTests {
 
         #expect(engine.erased.values == [[], [reference], [], [label]])
         #expect(conversion.document.notes == [Note(id: "note-1", label: "1", content: ["The note."])])
-        #expect(conversion.noteSources.map(\.page) == [3])
+        #expect(conversion.locatedNotes.map(\.source).map(\.page) == [3])
         #expect(conversion.document.chapters[1].blocks.last == .paragraph([
             "one a", .noteReference("note-1"), " one b one c",
         ]))

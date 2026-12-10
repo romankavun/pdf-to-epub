@@ -6,6 +6,7 @@ import Foundation
 import LayoutAnalysis
 import ProjectStore
 import Testing
+import TestSupport
 import TextReview
 
 /// Knows only the words listed, so the tests need no system dictionary.
@@ -37,7 +38,7 @@ private func conversion() -> Conversion {
     )
     let area = CGRect(x: 0.05, y: 0.1, width: 0.9, height: 0.1)
     return Conversion(
-        document: document,
+        placing: document,
         pageURLs: [URL(fileURLWithPath: "/pages/1.png"), URL(fileURLWithPath: "/pages/2.png")],
         blockSources: [
             BlockSource(page: 0, box: area), BlockSource(page: 0, box: area.offsetBy(dx: 0, dy: 0.3)),
@@ -120,8 +121,12 @@ struct ReviewSpellingTests {
     @Test("an OCR suspect is fixed the same way, and the fix is offered for the whole document")
     func quickFixOfSuspect() throws {
         var conversion = conversion()
-        conversion.document.chapters[0].blocks.append(.paragraph(["Знову сл0во."]))
-        conversion.blockSources.append(BlockSource(page: 1, box: CGRect(x: 0.05, y: 0.8, width: 0.9, height: 0.1)))
+        conversion.locatedBlocks.append(
+            LocatedBlock(
+                .paragraph(["Знову сл0во."]),
+                source: BlockSource(page: 1, box: CGRect(x: 0.05, y: 0.8, width: 0.9, height: 0.1))
+            )
+        )
         let model = ReviewModel(conversion: conversion, detector: detector)
         let item = try #require(model.pages[1].items.first { $0.id == .block(3) })
         let index = try #require(item.runs.firstIndex { $0.reason == .digitInsideWord })
@@ -145,8 +150,12 @@ struct ReviewSpellingTests {
     @Test("ignoring a flagged word unflags it everywhere, in any case")
     func ignoreWord() throws {
         var conversion = conversion()
-        conversion.document.chapters[0].blocks.append(.paragraph(["Докмент знову."]))
-        conversion.blockSources.append(BlockSource(page: 1, box: CGRect(x: 0.05, y: 0.8, width: 0.9, height: 0.1)))
+        conversion.locatedBlocks.append(
+            LocatedBlock(
+                .paragraph(["Докмент знову."]),
+                source: BlockSource(page: 1, box: CGRect(x: 0.05, y: 0.8, width: 0.9, height: 0.1))
+            )
+        )
         let model = ReviewModel(conversion: conversion, detector: detector)
         let item = try #require(model.pages[0].items.first { $0.id == .block(1) })
         let index = try #require(item.runs.firstIndex { $0.text == "докмент" })

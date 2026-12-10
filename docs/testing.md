@@ -91,7 +91,7 @@ those come first.
 
 | Suite | Property |
 |---|---|
-| `ProjectStoreInvariantTests` | save then load returns an equal document, block and note sources, styles (or none, as in a version 1 project), page URLs, corrections of every kind and ignored words (unicode, markup and control characters in the text); converting again keeps the corrections; pages moved into the bundle are readable after loading |
+| `ProjectStoreInvariantTests` | save then load returns equal located blocks and notes (sources and styles, or no styles), page furniture, page URLs, corrections of every kind and ignored words (unicode, markup and control characters in the text); converting again keeps the corrections; pages moved into the bundle are readable after loading |
 | `CorrectionsInvariantTests` | after random retypes, edits, word replacements, merges, splits, resets and undo/redo, converting again (boxes moved by a fraction of a line, note labels recounted) gives the same document with nothing unapplied; undo right after a change restores the exact earlier corrections, document and ignored blocks, and redo the later ones; proposing a type to similar blocks and applying it twice changes nothing the second time and one undo takes the whole propagation back |
 | `JoiningInvariantTests` | a draft built from lines, and whole pages run through `LayoutAnalyzer` with the clean page and the scanned-page options, contain exactly the letters of the input and give one style per block and note (hyphens, spaces and digits are ignored: joining may add a space and a page number is dropped on purpose); on scanned pages a line-end hyphen goes exactly when a lowercase letter follows a letter |
 | `PageGeometryInvariantTests` | a page of prose (paragraphs of one to six lines, short last lines, blank lines) laid out with the scanned-page options gives exactly its paragraphs, both upright and shifted sideways by up to 0.2 and slanted by up to 0.15 of the width per page height. It found three defects in the per-page margin before they shipped (a median slope pulled aside by first lines, the margin taken from long lines only, the document margin taken as the most common edge) |
@@ -244,8 +244,8 @@ scripts/hand-check.sh --fresh weinachten_short
 
 builds the Debug app into `.build/hand-check` and opens it on a sample set
 through `-UITestFolder`. Without `--fresh` it opens the set itself, which
-offers its project if one was converted before (older projects may lack
-styles). With `--fresh` it opens a copy that was never converted:
+offers its project if one was converted before (a project of an older
+format does not open: the app asks to start over). With `--fresh` it opens a copy that was never converted:
 `Samples/_handcheck-<set>-<time>`, hard links to the pages (no extra space;
 the importer skips symbolic links). `scripts/hand-check.sh --clean` removes
 those copies and their projects. weinachten_short (31 pages) converts in

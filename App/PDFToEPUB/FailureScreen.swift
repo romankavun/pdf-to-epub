@@ -31,6 +31,8 @@ struct FailureScreen: View {
         case .pdfPasswordRequired: "The PDF is protected by a password. Remove the password and try again."
         case .pdfNoPages: "The PDF has no pages."
         case .recognitionTimedOut: "Text recognition stopped responding. Try again."
+        case .projectFormatOutdated:
+            "This project is from an earlier version of the app. Open its PDF or folder and choose Start Over."
         case let .other(description): "Unexpected error: \(description)"
         }
     }

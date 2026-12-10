@@ -66,8 +66,7 @@ private let prose = page([
 /// The layout of `pages` preceded by ``prose``, without the prose paragraph.
 private func layout(_ pages: [PageContent]) -> DocumentLayout {
     var layout = LayoutAnalyzer().layout(of: [prose] + pages)
-    layout.blocks.removeFirst()
-    layout.styles.blocks.removeFirst()
+    layout.locatedBlocks.removeFirst()
     return layout
 }
 
@@ -97,11 +96,11 @@ struct LayoutAnalyzerNoteTests {
             ">{1} The text of the note", "on two lines.", "",
             ">{7} A note nothing refers to.",
         ])])
-        #expect(layout.styles.blocks.map(\.rule) == [.paragraph, .noteText])
-        #expect(layout.styles.notes.map(\.rule) == [.noteText])
-        let linked = try #require(layout.styles.notes.first)
+        #expect(layout.blockStyles.map(\.rule) == [.paragraph, .noteText])
+        #expect(layout.noteStyles.map(\.rule) == [.noteText])
+        let linked = try #require(layout.noteStyles.first)
         #expect(linked.opensWithNoteLabel && linked.lineCount == 2)
-        #expect(layout.styles.blocks.first?.opensWithNoteLabel == false)
+        #expect(layout.blockStyles.first?.opensWithNoteLabel == false)
     }
 
     @Test("punctuation after a reference stays attached to it")
@@ -328,11 +327,11 @@ struct LayoutAnalyzerNoteTests {
         ]), page(["running on.", ">{3} Third note."])])
 
         #expect(layout.notes.map(\.label) == ["1", "2", "3"])
-        #expect(layout.noteSources.map(\.areas.count) == [1, 2, 1])
-        #expect(layout.noteSources.map(\.page) == [1, 1, 2])
-        #expect(abs(layout.noteSources[0].box.minY - 0.14) < 1e-9)
-        #expect(abs(layout.noteSources[1].box.minY - 0.18) < 1e-9)
-        #expect(abs(layout.noteSources[2].box.minY - 0.12) < 1e-9)
+        #expect(layout.locatedNotes.map(\.source).map(\.areas.count) == [1, 2, 1])
+        #expect(layout.locatedNotes.map(\.source).map(\.page) == [1, 1, 2])
+        #expect(abs(layout.locatedNotes[0].source.box.minY - 0.14) < 1e-9)
+        #expect(abs(layout.locatedNotes[1].source.box.minY - 0.18) < 1e-9)
+        #expect(abs(layout.locatedNotes[2].source.box.minY - 0.12) < 1e-9)
     }
 }
 

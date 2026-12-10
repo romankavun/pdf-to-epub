@@ -15,6 +15,7 @@ Build, run and a usage walkthrough are in the [project README](../README.md).
   - [0009 - A PDF is drawn into page images once, and the project keeps them](adr/0009-pdf-drawn-to-page-images.md)
   - [0010 - Prepared scan pages replace the originals as the project's pages](adr/0010-prepared-pages-are-the-project-pages.md)
   - [0011 - A project is never converted again under its corrections](adr/0011-no-convert-again.md)
+  - [0012 - A block travels with its place and style as one located block](adr/0012-located-blocks.md)
 - [Backlog: index of the GitHub issues for known defects, improvements and postponed ideas](backlog.md)
 - [Coding standards: the judgement rules a review checks](../CODING_STANDARDS.md)
 - [Glossary: the project's shared vocabulary](../GLOSSARY.md)

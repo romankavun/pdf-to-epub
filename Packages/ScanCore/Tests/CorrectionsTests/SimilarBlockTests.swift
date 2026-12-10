@@ -4,6 +4,7 @@ import DocumentModel
 import Foundation
 import LayoutAnalysis
 import Testing
+import TestSupport
 
 @Suite("Similar blocks")
 struct SimilarBlockTests {
@@ -35,7 +36,7 @@ struct SimilarBlockTests {
         ]
         sources[5] = runsOn
         return Conversion(
-            document: Document(
+            placing: Document(
                 metadata: DocumentMetadata(identifier: "x", title: "T", author: nil, language: "uk"),
                 chapters: [Chapter(title: "T", blocks: blocks)]
             ),
@@ -46,29 +47,33 @@ struct SimilarBlockTests {
     @Test("finds blocks of the same type with a similar height and the same left edge or centre")
     func finds() {
         let conversion = conversion()
-        let found = SimilarBlocks.anchors(like: conversion.blockSources[0], ofType: .paragraph, in: conversion)
+        let found = SimilarBlocks.anchors(like: conversion.locatedBlocks[0].source, ofType: .paragraph, in: conversion)
         // Block 1 matches (same height, same left edge). The tall one, the
         // heading, the figure and the block that runs onto a second page do
         // not; the centred one differs in both left edge and centre.
-        #expect(found == [BlockAnchor(conversion.blockSources[1])])
+        #expect(found == [BlockAnchor(conversion.locatedBlocks[1].source)])
     }
 
     @Test("a centred block matches another centred block")
     func centred() {
         var conversion = conversion()
-        conversion.blockSources[1] = BlockSource(
+        conversion.locatedBlocks[1].source = BlockSource(
             page: 1, box: CGRect(x: 0.35, y: 0.5, width: 0.3, height: 0.04)
         )
-        let found = SimilarBlocks.anchors(like: conversion.blockSources[3], ofType: .paragraph, in: conversion)
-        #expect(found == [BlockAnchor(conversion.blockSources[1])])
+        let found = SimilarBlocks.anchors(like: conversion.locatedBlocks[3].source, ofType: .paragraph, in: conversion)
+        #expect(found == [BlockAnchor(conversion.locatedBlocks[1].source)])
     }
 
     @Test("only blocks of the given type are candidates, and the reference is not one")
     func typeFilter() {
         let conversion = conversion()
-        #expect(SimilarBlocks.anchors(like: conversion.blockSources[4], ofType: .heading(level: 3), in: conversion)
-            .isEmpty)
-        let found = SimilarBlocks.anchors(like: conversion.blockSources[0], ofType: .paragraph, in: conversion)
-        #expect(!found.contains(BlockAnchor(conversion.blockSources[0])))
+        #expect(SimilarBlocks.anchors(
+            like: conversion.locatedBlocks[4].source,
+            ofType: .heading(level: 3),
+            in: conversion
+        )
+        .isEmpty)
+        let found = SimilarBlocks.anchors(like: conversion.locatedBlocks[0].source, ofType: .paragraph, in: conversion)
+        #expect(!found.contains(BlockAnchor(conversion.locatedBlocks[0].source)))
     }
 }

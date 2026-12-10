@@ -45,7 +45,7 @@ private func randomChange(
     _ model: ProjectModel, _ random: inout SeededGenerator, vocabulary: DocumentGenerator, navigatesHistory: Bool = true
 ) {
     let blocks = model.conversion.document.blocks
-    let sources = model.conversion.blockSources
+    let sources = model.conversion.locatedBlocks.map(\.source)
     guard !blocks.isEmpty, blocks.count == sources.count else { return }
     let index = random.int(0 ... blocks.count - 1)
     let anchor = BlockAnchor(sources[index])
@@ -140,7 +140,7 @@ struct CorrectionsInvariantTests {
         Property.check("propagation idempotent", cases: 150) { random in
             let model = ProjectModel(base: generator.conversion(&random))
             let blocks = model.conversion.document.blocks
-            let sources = model.conversion.blockSources
+            let sources = model.conversion.locatedBlocks.map(\.source)
             let candidates = blocks.indices.filter { blocks[$0].text != nil }
             guard let index = candidates.randomElement(using: &random) else { return }
             let anchor = BlockAnchor(sources[index])

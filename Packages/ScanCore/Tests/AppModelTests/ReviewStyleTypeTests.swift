@@ -3,6 +3,7 @@ import Conversion
 import Corrections
 import DocumentModel
 import Foundation
+import LayoutAnalysis
 import Styles
 import Testing
 
@@ -26,7 +27,7 @@ struct ReviewStyleTypeTests {
 
     /// The type the user gave recognized block `index`, or `nil`.
     private func decided(_ index: Int, in model: ReviewModel) -> BlockType? {
-        model.project.corrections.type(for: BlockAnchor(model.project.base.blockSources[index]))
+        model.project.corrections.type(for: BlockAnchor(model.project.base.locatedBlocks[index].source))
     }
 
     private static let paragraphs = [1, 2, 3, 4, 5, 6] + Array(8 ... 17)

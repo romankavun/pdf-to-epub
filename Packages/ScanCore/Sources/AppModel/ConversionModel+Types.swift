@@ -28,6 +28,10 @@ public extension ConversionModel {
         case pdfNoPages
         /// Vision stopped answering on a page, after the engine's retries.
         case recognitionTimedOut
+        /// The project was saved by an earlier version of the app in a
+        /// format this one no longer reads. Opening its source and choosing
+        /// *Start over* converts it again.
+        case projectFormatOutdated
         /// Anything else, with the error's own description.
         case other(String)
     }

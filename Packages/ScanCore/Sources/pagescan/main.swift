@@ -80,15 +80,17 @@ do {
         + "figures: \(figures), cover: \(document.coverImageID == nil ? "no" : "yes")")
     print("  notes: \(document.notes.count), references without a note: \(conversion.unlinkedReferences), "
         + "notes without a reference: \(conversion.unlinkedNotes)")
-    if options.printsStyles, let styles = conversion.styles {
+    if options.printsStyles {
         let found = StyleGrouping.styles(
-            blocks: document.blocks, blockSources: conversion.blockSources, noteSources: conversion.noteSources,
-            styles: styles
+            blocks: conversion.locatedBlocks, notes: conversion.locatedNotes, pageFurniture: conversion.pageFurniture
         )
         // Text quality needs the system dictionary, which only the app has
         // (ADR 0007), so text probably misrecognized is not judged here.
         let warnings = Dictionary(uniqueKeysWithValues: found.compactMap { style in
-            StyleWarning(for: style, in: styles, blocks: document.blocks).map { (style.id, $0) }
+            StyleWarning(for: style, pageFurniture: conversion.pageFurniture, blocks: document.blocks).map { (
+                style.id,
+                $0
+            ) }
         })
         print(StyleReport.lines(for: found, warnings: warnings).joined(separator: "\n"))
     }

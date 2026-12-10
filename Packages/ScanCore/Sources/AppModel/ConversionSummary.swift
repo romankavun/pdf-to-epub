@@ -60,13 +60,7 @@ public struct ConversionSummary: Sendable, Equatable {
         self.init(conversion)
         let document = conversion.document
         let language = SpellLanguage(languageCode: document.metadata.language)
-        var contents: [[Inline]] = document.notes.map(\.content)
-        for block in document.blocks {
-            switch block {
-            case let .heading(_, content), let .paragraph(content): contents.append(content)
-            case let .figure(figure): contents.append(figure.caption)
-            }
-        }
+        let contents = document.notes.map(\.content) + document.blocks.map(\.content)
         misrecognizedBlocks = contents.count {
             detector.spellingTally(of: $0, in: language, ignoring: []).isProbablyMisrecognized
         }

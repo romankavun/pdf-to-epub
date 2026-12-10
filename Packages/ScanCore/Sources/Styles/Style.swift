@@ -17,13 +17,12 @@ public enum StyleType: Hashable, Sendable, Comparable {
 
 /// One thing a style groups: a block, a note text or a line of page furniture.
 public enum StyleMember: Hashable, Sendable {
-    /// A block, by its index in the document's blocks (and in
-    /// ``LayoutAnalysis/BlockStyles/blocks`` and the block sources).
+    /// A block, by its index in the recognized located blocks.
     case block(Int)
-    /// A note text, by its index in the document's notes.
+    /// A note text, by its index in the recognized located notes.
     case note(Int)
-    /// A line of page furniture, by its index in
-    /// ``LayoutAnalysis/BlockStyles/pageFurniture``.
+    /// A line of page furniture, by its index in the recognized page
+    /// furniture.
     case pageFurniture(Int)
 }
 

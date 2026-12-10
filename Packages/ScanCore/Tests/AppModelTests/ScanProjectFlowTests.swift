@@ -4,6 +4,7 @@ import DocumentModel
 import Foundation
 import Preprocessing
 import Testing
+import TestSupport
 
 /// Real preparation of pages and a real project bundle; only recognition is
 /// faked.
@@ -37,7 +38,7 @@ private struct PreparingPipeline: ConversionPipeline {
             pages = try pageURLs.map { try preparer.prepare(pageAt: $0, as: profile) }
         }
         let document = Document(metadata: metadata, chapters: [Chapter(title: "T", blocks: [.paragraph(["Text."])])])
-        return Conversion(document: document, pageURLs: pages)
+        return Conversion(madeUpSourcesFor: document, pageURLs: pages)
     }
 
     func export(_: Document, to _: URL) async throws {}

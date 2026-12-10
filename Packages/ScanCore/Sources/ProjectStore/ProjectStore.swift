@@ -26,7 +26,8 @@ public enum ProjectStoreError: Error, Equatable {
     case alreadyExists
     /// The folder has no project file.
     case notAProject
-    /// The project was written by a newer version of the app.
+    /// The project was written in a format this version of the app does not
+    /// read: an older one (before located blocks, ADR 0012) or a newer one.
     case unsupportedVersion(Int)
     /// An image's file name would leave the project's `images` folder.
     case invalidImageName(String)
@@ -45,17 +46,20 @@ public enum ProjectStoreError: Error, Equatable {
 ///   ignored-words.json words the review no longer flags (optional)
 /// ```
 ///
-/// Format version 2 adds the conversion's styles (``Conversion/styles``);
-/// a version 1 project still loads, without them.
+/// Format version 3 stores the conversion's located blocks and notes, each
+/// with its block source and block style, and its page furniture (ADR 0012).
+/// Only version 3 is read: a project of an older version is refused with
+/// ``ProjectStoreError/unsupportedVersion(_:)``, and the user opens its source
+/// and chooses *Start over*.
 ///
 /// Corrections have a file of their own because they change after every
 /// edit and are small, while the conversion is large and is written once, when
 /// the project is created. A project is never converted again (ADR 0011);
 /// *Start over* makes a new one.
 public struct ProjectStore: Sendable {
-    private static let formatVersion = 2
-    /// Older versions that still load.
-    private static let readableVersions = 1 ... formatVersion
+    /// The format this store writes and the only one it reads. A project
+    /// of an earlier format cannot be read; its source is converted again.
+    public static let formatVersion = 3
     private static let projectFile = "project.json"
     private static let correctionsFile = "corrections.json"
     private static let ignoredWordsFile = "ignored-words.json"
@@ -123,10 +127,10 @@ public struct ProjectStore: Sendable {
     public func load(from url: URL) throws -> Project {
         guard isProject(at: url) else { throw ProjectStoreError.notAProject }
         do {
+            // The version is read first: an older file has another shape.
+            let version = try Self.read(Stored.Version.self, from: url, name: Self.projectFile).formatVersion
+            guard version == Self.formatVersion else { throw ProjectStoreError.unsupportedVersion(version) }
             let stored = try Self.read(Stored.Project.self, from: url, name: Self.projectFile)
-            guard Self.readableVersions.contains(stored.formatVersion) else {
-                throw ProjectStoreError.unsupportedVersion(stored.formatVersion)
-            }
             var images: [ImageResource] = []
             for image in stored.images {
                 let file = url.appendingPathComponent(Self.imagesFolder).appendingPathComponent(image.filename)
@@ -135,18 +139,16 @@ public struct ProjectStore: Sendable {
                     data: Data(contentsOf: file)
                 ))
             }
-            let document = Document(
-                metadata: stored.metadata, chapters: stored.chapters, notes: stored.notes,
-                images: images, coverImageID: stored.coverImageID
-            )
             let conversion = Conversion(
-                document: document,
-                unlinkedReferences: stored.unlinkedReferences,
-                unlinkedNotes: stored.unlinkedNotes,
+                metadata: stored.metadata,
+                locatedBlocks: stored.blocks,
+                locatedNotes: stored.notes,
+                pageFurniture: stored.pageFurniture,
+                images: images,
+                coverImageID: stored.coverImageID,
                 pageURLs: stored.pageURLs.map { Self.pageURL($0, in: url) },
-                blockSources: stored.blockSources,
-                noteSources: stored.noteSources,
-                styles: stored.formatVersion >= 2 ? stored.styles : nil
+                unlinkedReferences: stored.unlinkedReferences,
+                unlinkedNotes: stored.unlinkedNotes
             )
             let corrections = try Self.read(Stored.Corrections.self, from: url, name: Self.correctionsFile)
             let ignored = try? Self.read(Stored.IgnoredWords.self, from: url, name: Self.ignoredWordsFile)
@@ -179,7 +181,7 @@ public struct ProjectStore: Sendable {
     /// - Parameter bundle: Where the project will finally be, which may
     ///   differ from `folder`, where it is written first.
     private static func writeConversion(_ conversion: Conversion, in folder: URL, bundle: URL) throws {
-        try writeImages(of: conversion.document, to: folder.appendingPathComponent(imagesFolder))
+        try writeImages(conversion.images, to: folder.appendingPathComponent(imagesFolder))
         try write(Stored.Project(conversion, version: formatVersion, bundle: bundle), to: folder, name: projectFile)
     }
 
@@ -197,9 +199,9 @@ public struct ProjectStore: Sendable {
             : bundle.appendingPathComponent(stored)
     }
 
-    private static func writeImages(of document: Document, to folder: URL) throws {
+    private static func writeImages(_ images: [ImageResource], to folder: URL) throws {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        for image in document.images {
+        for image in images {
             try image.data.write(to: folder.appendingPathComponent(image.filename), options: .atomic)
         }
     }
@@ -207,7 +209,7 @@ public struct ProjectStore: Sendable {
     /// An image is written to `images/<filename>`, so the name must be one
     /// plain path component.
     private static func validateImageNames(of conversion: Conversion) throws {
-        for image in conversion.document.images {
+        for image in conversion.images {
             let name = image.filename
             guard !name.isEmpty, name == URL(fileURLWithPath: name).lastPathComponent, !name.hasPrefix("."),
                   !name.contains("/")
@@ -244,11 +246,17 @@ private enum Stored {
         var words: [String]
     }
 
+    /// What every version of the project file has, read before the rest.
+    struct Version: Codable {
+        var formatVersion: Int
+    }
+
     struct Project: Codable {
         var formatVersion: Int
         var metadata: DocumentMetadata
-        var chapters: [Chapter]
-        var notes: [Note]
+        var blocks: [LocatedBlock]
+        var notes: [LocatedNote]
+        var pageFurniture: [PageFurniture]
         var images: [Image]
         var coverImageID: ImageResource.ID?
         var unlinkedReferences: Int
@@ -256,25 +264,18 @@ private enum Stored {
         /// Scans stay where they are and are stored as absolute paths; pages
         /// rendered from a PDF live in the bundle and are stored relative to it.
         var pageURLs: [String]
-        var blockSources: [BlockSource]
-        var noteSources: [BlockSource]
-        /// Absent in version 1.
-        var styles: BlockStyles?
 
         init(_ conversion: Conversion, version: Int, bundle: URL) {
-            let document = conversion.document
             formatVersion = version
-            metadata = document.metadata
-            chapters = document.chapters
-            notes = document.notes
-            images = document.images.map { Image(id: $0.id, filename: $0.filename, mediaType: $0.mediaType) }
-            coverImageID = document.coverImageID
+            metadata = conversion.metadata
+            blocks = conversion.locatedBlocks
+            notes = conversion.locatedNotes
+            pageFurniture = conversion.pageFurniture
+            images = conversion.images.map { Image(id: $0.id, filename: $0.filename, mediaType: $0.mediaType) }
+            coverImageID = conversion.coverImageID
             unlinkedReferences = conversion.unlinkedReferences
             unlinkedNotes = conversion.unlinkedNotes
             pageURLs = conversion.pageURLs.map { ProjectStore.storedPath(of: $0, in: bundle) }
-            blockSources = conversion.blockSources
-            noteSources = conversion.noteSources
-            styles = conversion.styles
         }
     }
 }
