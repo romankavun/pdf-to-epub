@@ -6,6 +6,7 @@ import DocumentModel
 import Foundation
 import LayoutAnalysis
 import Testing
+import TestSupport
 import TextReview
 
 /// Knows only the words listed, in either language, so the tests need no
@@ -54,7 +55,7 @@ private func conversion(language: String = "en", paragraph: String = garbled) ->
         chapters: [Chapter(title: "C", blocks: blocks)]
     )
     return Conversion(
-        document: document,
+        placing: document,
         pageURLs: (1 ... 5).map { URL(fileURLWithPath: "/pages/\($0).png") },
         blockSources: [
             BlockSource(page: 0, box: box(0.3, 0.3, 0.4, 0.02)),

@@ -3,6 +3,7 @@ import DocumentModel
 import Foundation
 import ProjectStore
 import Testing
+import TestSupport
 
 /// A conversion of `count` pages whose images are files in `folder`.
 private func conversion(withPagesIn folder: URL, count: Int = 2) throws -> Conversion {
@@ -16,7 +17,7 @@ private func conversion(withPagesIn folder: URL, count: Int = 2) throws -> Conve
         metadata: DocumentMetadata(identifier: "urn:test", title: "T", author: nil, language: "uk"),
         chapters: [Chapter(title: "One", blocks: [.paragraph(["Text"])])]
     )
-    return Conversion(document: document, pageURLs: urls)
+    return Conversion(madeUpSourcesFor: document, pageURLs: urls)
 }
 
 private func scratch() throws -> URL {
@@ -89,7 +90,7 @@ struct ProjectStorePagesTests {
         defer { try? FileManager.default.removeItem(at: folder) }
         let bundle = folder.appendingPathComponent("Document.scanproject")
         let missing = Conversion(
-            document: Document(
+            madeUpSourcesFor: Document(
                 metadata: DocumentMetadata(identifier: "urn:test", title: "T", author: nil, language: "uk"),
                 chapters: []
             ),

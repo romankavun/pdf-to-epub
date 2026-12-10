@@ -6,6 +6,7 @@ import Foundation
 import LayoutAnalysis
 import ProjectStore
 import Testing
+import TestSupport
 
 private let location = URL(fileURLWithPath: "/projects/Document.scanproject")
 
@@ -36,7 +37,7 @@ func projectConversion() -> Conversion {
         BlockSource(page: page, box: CGRect(x: 0.1, y: y, width: 0.3, height: 0.04))
     }
     return Conversion(
-        document: document,
+        placing: document,
         pageURLs: ["0", "1"].map { URL(fileURLWithPath: "/p/\($0).png") },
         blockSources: [
             line(0, 0.1),
@@ -149,7 +150,7 @@ struct ProjectModelTests {
     @Test("starts with the saved corrections already applied")
     func appliesSavedCorrections() {
         var set = CorrectionSet()
-        set.setType(.heading(level: 2), for: BlockAnchor(projectConversion().blockSources[0]))
+        set.setType(.heading(level: 2), for: BlockAnchor(projectConversion().locatedBlocks[0].source))
         let model = model(corrections: set)
         #expect(model.conversion.document.blocks[0] == .heading(level: 2, content: ["Title one"]))
         #expect(model.base == projectConversion())
@@ -158,7 +159,7 @@ struct ProjectModelTests {
     @Test("a change is applied and saved at once")
     func changeIsSaved() {
         let model = model()
-        let anchor = BlockAnchor(projectConversion().blockSources[0])
+        let anchor = BlockAnchor(projectConversion().locatedBlocks[0].source)
         model.setType(.heading(level: 1), for: anchor)
         #expect(model.conversion.document.blocks[0] == .heading(level: 1, content: ["Title one"]))
         #expect(storage.saved.last?.type(for: anchor) == .heading(level: 1))
@@ -168,7 +169,7 @@ struct ProjectModelTests {
     @Test("a project with no place on disk keeps its corrections in memory only")
     func unsaved() {
         let model = model(at: nil)
-        model.setType(.ignored, for: BlockAnchor(projectConversion().blockSources[0]))
+        model.setType(.ignored, for: BlockAnchor(projectConversion().locatedBlocks[0].source))
         #expect(model.conversion.document.blocks.count == 4)
         #expect(storage.saved.isEmpty)
     }
@@ -177,11 +178,11 @@ struct ProjectModelTests {
     func saveFailure() {
         storage.saveFailure = StorageFailure()
         let model = model()
-        model.setType(.ignored, for: BlockAnchor(projectConversion().blockSources[0]))
+        model.setType(.ignored, for: BlockAnchor(projectConversion().locatedBlocks[0].source))
         #expect(model.saveError == "disk full")
         #expect(model.conversion.document.blocks.count == 4)
         storage.saveFailure = nil
-        model.setType(.ignored, for: BlockAnchor(projectConversion().blockSources[3]))
+        model.setType(.ignored, for: BlockAnchor(projectConversion().locatedBlocks[3].source))
         #expect(model.saveError == nil)
     }
 
@@ -189,8 +190,8 @@ struct ProjectModelTests {
     func undo() {
         let model = model()
         #expect(!model.canUndo)
-        let first = BlockAnchor(projectConversion().blockSources[0])
-        let second = BlockAnchor(projectConversion().blockSources[3])
+        let first = BlockAnchor(projectConversion().locatedBlocks[0].source)
+        let second = BlockAnchor(projectConversion().locatedBlocks[3].source)
         model.setType(.heading(level: 1), for: first)
         model.setType(.heading(level: 1), for: second)
         model.undo()
@@ -207,8 +208,8 @@ struct ProjectModelTests {
     func redo() {
         let model = model()
         #expect(!model.canRedo)
-        let first = BlockAnchor(projectConversion().blockSources[0])
-        let second = BlockAnchor(projectConversion().blockSources[3])
+        let first = BlockAnchor(projectConversion().locatedBlocks[0].source)
+        let second = BlockAnchor(projectConversion().locatedBlocks[3].source)
         model.setType(.heading(level: 1), for: first)
         model.setType(.heading(level: 1), for: second)
         model.undo()
@@ -249,7 +250,7 @@ struct ProjectModelTests {
     @Test("a group of types is one step to undo")
     func groupedTypes() {
         let model = model()
-        let sources = projectConversion().blockSources
+        let sources = projectConversion().locatedBlocks.map(\.source)
         model.setType(.heading(level: 2), for: [BlockAnchor(sources[0]), BlockAnchor(sources[3])])
         #expect(model.conversion.document.blocks.count {
             if case .heading = $0 {
@@ -265,7 +266,7 @@ struct ProjectModelTests {
     @Test("an edit is recorded against the automatic text, even after earlier word rules")
     func editAgainstAutomaticText() {
         let model = model()
-        let anchor = BlockAnchor(projectConversion().blockSources[2])
+        let anchor = BlockAnchor(projectConversion().locatedBlocks[2].source)
         model.replaceWord("Журавeль", with: "Журавель")
         #expect(model.conversion.document.blocks[2] == .paragraph(["Журавель is here."]))
         model.setText("Журавель is there.", for: anchor)
@@ -280,7 +281,7 @@ struct ProjectModelTests {
     @Test("similar blocks leave out the ones the user already decided")
     func similar() {
         let model = model()
-        let sources = projectConversion().blockSources
+        let sources = projectConversion().locatedBlocks.map(\.source)
         let reference = BlockAnchor(sources[0])
         model.setType(.heading(level: 1), for: reference)
         #expect(model.similarBlocks(like: reference, thatAre: .paragraph) == [BlockAnchor(sources[3])])
@@ -294,7 +295,7 @@ struct ProjectModelTests {
 struct ProjectModelStructureTests {
     private let storage = FakeStorage()
     private let location = URL(fileURLWithPath: "/projects/Document.scanproject")
-    private let sources = projectConversion().blockSources
+    private let sources = projectConversion().locatedBlocks.map(\.source)
 
     private func model() -> ProjectModel {
         ProjectModel(base: projectConversion(), location: location, storage: storage)
@@ -305,7 +306,7 @@ struct ProjectModelStructureTests {
         let model = model()
         #expect(model.merge(BlockAnchor(sources[1]), with: BlockAnchor(sources[2])))
         #expect(model.conversion.document.blocks.count == 4)
-        #expect(model.conversion.blockSources[1].areas.map(\.page) == [0, 1])
+        #expect(model.conversion.locatedBlocks[1].source.areas.map(\.page) == [0, 1])
         #expect(storage.saved.last?.corrections.count == 1)
         model.undo()
         #expect(model.conversion == projectConversion())
@@ -323,7 +324,7 @@ struct ProjectModelStructureTests {
     func split() {
         let model = model()
         #expect(model.split(BlockAnchor(sources[3]), at: 6, of: "Title two"))
-        let parts = model.conversion.blockSources
+        let parts = model.conversion.locatedBlocks.map(\.source)
         #expect(model.conversion.document.blocks[3] == .paragraph(["Title"]))
         #expect(model.conversion.document.blocks[4] == .paragraph(["two"]))
         model.setType(.heading(level: 2), for: BlockAnchor(parts[4]))

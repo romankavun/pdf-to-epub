@@ -50,13 +50,13 @@ func styledConversion(styles: Bool = true) -> Conversion {
         )
     }
     return Conversion(
-        document: document,
-        pageURLs: (0 ... 11).map { URL(fileURLWithPath: "/p/\($0).png") },
-        blockSources: placed.map(\.2),
-        noteSources: [BlockSource(page: 3, box: area(0.9, height: 0.04))],
-        styles: styles
-            ? BlockStyles(blocks: placed.map(\.1), notes: [noteStyle], pageFurniture: furniture)
-            : nil
+        metadata: document.metadata,
+        locatedBlocks: placed.map { LocatedBlock($0.0, source: $0.2, style: styles ? $0.1 : nil) },
+        locatedNotes: document.notes.map {
+            LocatedNote($0, source: BlockSource(page: 3, box: area(0.9, height: 0.04)), style: styles ? noteStyle : nil)
+        },
+        pageFurniture: styles ? furniture : [],
+        pageURLs: (0 ... 11).map { URL(fileURLWithPath: "/p/\($0).png") }
     )
 }
 

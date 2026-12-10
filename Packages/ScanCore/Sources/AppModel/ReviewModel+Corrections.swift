@@ -196,11 +196,9 @@ public extension ReviewModel {
             select(itemID: item.id)
             return
         }
-        let sources = project.conversion.blockSources
-        if let index = sources.firstIndex(where: {
-            $0.page == item.anchor.page && abs($0.box.minY - item.anchor.box.minY) < 0.0001
-        }) {
-            select(itemID: .block(index))
+        // The first part starts where the block did, in a smaller box.
+        if let first = project.conversion.locatedBlocks.startingAt(item.anchor) {
+            select(itemID: .block(first.position))
         }
     }
 
@@ -210,11 +208,10 @@ public extension ReviewModel {
 
     private func mergePair() -> (BlockAnchor, BlockAnchor)? {
         guard case let .block(index) = selectedItemID else { return nil }
-        let blocks = project.conversion.document.blocks
-        let sources = project.conversion.blockSources
-        guard blocks.indices.contains(index + 1), sources.count == blocks.count,
-              blocks[index].isText, blocks[index + 1].isText else { return nil }
-        return (BlockAnchor(sources[index]), BlockAnchor(sources[index + 1]))
+        let blocks = project.conversion.locatedBlocks
+        guard blocks.indices.contains(index + 1), blocks[index].block.isText, blocks[index + 1].block.isText
+        else { return nil }
+        return (BlockAnchor(blocks[index].source), BlockAnchor(blocks[index + 1].source))
     }
 
     internal func candidate(_ anchor: BlockAnchor) -> Candidate {

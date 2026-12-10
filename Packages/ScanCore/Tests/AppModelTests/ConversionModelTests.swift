@@ -8,6 +8,7 @@ import Importing
 import LayoutAnalysis
 import ProjectStore
 import Testing
+import TestSupport
 
 let folder = URL(fileURLWithPath: "/documents/Sample")
 let threePages = ["1.png", "2.png", "3.png"].map { folder.appendingPathComponent($0) }
@@ -17,7 +18,7 @@ func fakeConversion(title: String = "Sample") -> Conversion {
         metadata: DocumentMetadata(identifier: "urn:test", title: title, author: nil, language: "uk"),
         chapters: [Chapter(title: title, blocks: [.paragraph(["Text."])])]
     )
-    return Conversion(document: document, unlinkedReferences: 2, unlinkedNotes: 1)
+    return Conversion(madeUpSourcesFor: document, unlinkedReferences: 2, unlinkedNotes: 1)
 }
 
 struct FakeFailure: Error, CustomStringConvertible {
@@ -374,7 +375,7 @@ struct ConversionSummaryTests {
             coverImageID: "cover"
         )
 
-        let summary = ConversionSummary(Conversion(document: document, unlinkedReferences: 3, unlinkedNotes: 4))
+        let summary = ConversionSummary(Conversion(madeUpSourcesFor: document, unlinkedReferences: 3, unlinkedNotes: 4))
 
         #expect(summary == ConversionSummary(
             chapters: 2, headings: 3, paragraphs: 2, figures: 1, notes: 1,

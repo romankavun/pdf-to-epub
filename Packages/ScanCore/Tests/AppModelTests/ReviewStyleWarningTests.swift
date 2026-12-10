@@ -37,12 +37,10 @@ private func abbreviated(_: Int) -> String {
 /// The styled conversion with each paragraph's text replaced by `text` of its index.
 private func conversion(paragraphs text: (Int) -> String) -> Conversion {
     var conversion = styledConversion()
-    let chapter = conversion.document.chapters[0]
-    conversion.document.chapters[0].blocks = chapter.blocks.enumerated().map { index, block in
-        if case .paragraph = block {
-            return .paragraph([.text(text(index))])
+    for index in conversion.locatedBlocks.indices {
+        if case .paragraph = conversion.locatedBlocks[index].block {
+            conversion.locatedBlocks[index].block = .paragraph([.text(text(index))])
         }
-        return block
     }
     return conversion
 }

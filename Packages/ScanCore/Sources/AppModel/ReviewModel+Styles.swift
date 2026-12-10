@@ -80,8 +80,9 @@ public extension ReviewModel {
     // MARK: - The sidebar
 
     /// The document's styles, from what recognition decided (not the
-    /// corrections), so they never reshuffle while the user works; `nil` for
-    /// a project saved before styles were kept (format version 1).
+    /// corrections), so they never reshuffle while the user works; `nil` when
+    /// nothing in the document has a block style, as for a conversion that
+    /// recognition did not make.
     var styles: [Styles.Style]? {
         styleIndex.styles
     }
@@ -176,19 +177,14 @@ public extension ReviewModel {
     func open(_ example: StyleExample) {
         selectStyle(nil)
         goToPage(example.page)
-        let items = currentPage?.items ?? []
-        let target: Item? = switch example.member {
+        let notes = project.base.locatedNotes
+        let target: ItemID? = switch example.member {
         case .pageFurniture: nil
-        case let .note(index):
-            project.base.document.notes.indices.contains(index)
-                ? items.first { $0.id == .note(project.base.document.notes[index].id) } : nil
-        case .block:
-            items.first { $0.anchor.matches(BlockAnchor(page: example.page, box: example.box)) }
-                ?? items.filter { !$0.kind.isNote }.max { overlap($0.box, example.box) < overlap($1.box, example.box) }
-                .flatMap { overlap($0.box, example.box) > 0 ? $0 : nil }
+        case let .note(index): notes.indices.contains(index) ? .note(notes[index].note.id) : nil
+        case .block: block(at: PageArea(page: example.page, box: example.box))
         }
-        if let target {
-            select(itemID: target.id)
+        if let target, currentPage?.items.contains(where: { $0.id == target }) == true {
+            select(itemID: target)
         }
     }
 
@@ -298,27 +294,40 @@ extension ReviewModel {
         let base = project.base
         switch member {
         case let .block(index):
-            return base.blockSources.indices.contains(index) ? base.blockSources[index].start : nil
+            return base.locatedBlocks.indices.contains(index) ? base.locatedBlocks[index].source.start : nil
         case let .note(index):
-            return base.noteSources.indices.contains(index) ? base.noteSources[index].start : nil
+            return base.locatedNotes.indices.contains(index) ? base.locatedNotes[index].source.start : nil
         case let .pageFurniture(index):
-            let furniture = base.styles?.pageFurniture ?? []
-            return furniture.indices.contains(index) ? furniture[index].area : nil
+            return base.pageFurniture.indices.contains(index) ? base.pageFurniture[index].area : nil
         }
+    }
+
+    /// The item of the block that a recognized block starting at `area` is
+    /// now: the block at the same place, or the ignored block there, or the
+    /// block that took it in by a merge and covers it.
+    private func block(at area: PageArea) -> ItemID? {
+        let anchor = BlockAnchor(page: area.page, box: area.box)
+        let blocks = project.conversion.locatedBlocks
+        if let found = blocks.atPlace(of: anchor) {
+            return .block(found.position)
+        }
+        if let found = project.ignored.atPlace(of: anchor) {
+            return .ignored(found.position)
+        }
+        return blocks.covering(area).map { .block($0.position) }
     }
 
     /// The recognized block or note text `item` stands for: by note, or by
     /// the place its block starts.
     private func member(of item: Item) -> StyleMember? {
         if case let .note(id) = item.id {
-            return project.base.document.notes.firstIndex { $0.id == id }.map(StyleMember.note)
+            return project.base.locatedNotes.firstIndex { $0.note.id == id }.map(StyleMember.note)
         }
         return recognizedBlock(at: item.anchor).map(StyleMember.block)
     }
 
     private func recognizedBlock(at anchor: BlockAnchor) -> Int? {
-        let sources = project.base.blockSources
-        return styleIndex.blocksByPage[anchor.page]?.first { anchor.matches(sources[$0]) }
+        styleIndex.blocksByPage[anchor.page]?.atPlace(of: anchor)?.element.index
     }
 
     /// The members the corrections act on, by the anchors they name.
@@ -328,8 +337,8 @@ extension ReviewModel {
         var marks: [StyleMember: ExampleMark] = [:]
         func mark(_ anchor: BlockAnchor, _ mark: ExampleMark) {
             var members = recognizedBlock(at: anchor).map { [StyleMember.block($0)] } ?? []
-            if members.isEmpty, let note = base.noteSources.firstIndex(where: { anchor.matches($0) }) {
-                members = [.note(note)]
+            if members.isEmpty, let note = base.locatedNotes.atPlace(of: anchor) {
+                members = [.note(note.position)]
             }
             for member in members where marks[member] != .ignored {
                 marks[member] = mark
@@ -346,54 +355,5 @@ extension ReviewModel {
             }
         }
         return marks
-    }
-
-    private func overlap(_ one: CGRect, _ other: CGRect) -> CGFloat {
-        let common = one.intersection(other)
-        return common.isNull ? 0 : common.width * common.height
-    }
-}
-
-/// A document's styles, grouped once when the review opens, with what it
-/// takes to find the style of a block.
-struct StyleIndex {
-    /// `nil` for a project without styles.
-    let styles: [Styles.Style]?
-    let sections: [ReviewModel.StyleSection]
-    /// The style of each block, note text and line of page furniture, by its
-    /// index in ``styles``.
-    let memberStyle: [StyleMember: Int]
-    /// The recognized blocks that start on each page, by index.
-    let blocksByPage: [Int: [Int]]
-    /// The warnings of the styles that are probably wrong, by style.
-    let warnings: [Styles.Style.ID: StyleWarning]
-
-    init(base: Conversion, detector: SuspiciousWordDetector) {
-        let styles = base.styles.map {
-            StyleGrouping.styles(
-                blocks: base.document.blocks, blockSources: base.blockSources, noteSources: base.noteSources,
-                styles: $0
-            )
-        }
-        self.styles = styles
-        sections = Dictionary(grouping: styles ?? [], by: \.type)
-            .map {
-                ReviewModel.StyleSection(type: $0.key, styles: $0.value.sorted { $0.paletteIndex < $1.paletteIndex })
-            }
-            .sorted { $0.type < $1.type }
-        memberStyle = Dictionary(
-            (styles ?? []).enumerated().flatMap { index, style in style.members.map { ($0, index) } }
-        ) { first, _ in first }
-        blocksByPage = Dictionary(grouping: base.blockSources.indices) { base.blockSources[$0].page }
-        if let styles, let blockStyles = base.styles {
-            let misrecognized = Self.misrecognized(in: styles, document: base.document, detector: detector)
-            warnings = Dictionary(uniqueKeysWithValues: styles.compactMap { style in
-                StyleWarning(
-                    for: style, in: blockStyles, blocks: base.document.blocks, misrecognized: misrecognized
-                ).map { (style.id, $0) }
-            })
-        } else {
-            warnings = [:]
-        }
     }
 }

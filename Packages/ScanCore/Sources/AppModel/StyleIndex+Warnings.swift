@@ -42,15 +42,11 @@ extension StyleIndex {
     private static func content(of member: StyleMember, in document: Document) -> [Inline]? {
         switch member {
         case let .block(index):
-            guard document.blocks.indices.contains(index) else { return nil }
-            return switch document.blocks[index] {
-            case let .heading(_, content), let .paragraph(content): content
-            case let .figure(figure): figure.caption
-            }
+            document.blocks.indices.contains(index) ? document.blocks[index].content : nil
         case let .note(index):
-            return document.notes.indices.contains(index) ? document.notes[index].content : nil
+            document.notes.indices.contains(index) ? document.notes[index].content : nil
         case .pageFurniture:
-            return nil
+            nil
         }
     }
 

@@ -3,20 +3,14 @@ import DocumentModel
 import Foundation
 import LayoutAnalysis
 
-/// A block the user chose to leave out of the document, kept so the review can
-/// show it and let the user bring it back.
-public struct IgnoredBlock: Sendable, Equatable {
-    public var block: Block
-    public var source: BlockSource
-}
-
 /// A conversion with the user's corrections applied.
 public struct CorrectedConversion: Sendable, Equatable {
-    /// The document as it should be exported. Blocks, notes and their sources
-    /// stay aligned with each other.
+    /// The document as it should be exported. A block that a merge or split
+    /// made has no block style.
     public var conversion: Conversion
-    /// Blocks of the original conversion that are ignored, in document order.
-    public var ignored: [IgnoredBlock]
+    /// Blocks the user chose to leave out of the document, in document order,
+    /// kept so the review can show them and let the user bring them back.
+    public var ignored: [LocatedBlock]
     /// Corrections that found nothing to act on, because the block is gone
     /// or its text changed since the correction was made.
     public var unapplied: [Correction]
@@ -114,39 +108,24 @@ public struct CorrectionSet: Sendable, Codable, Equatable {
         guard !corrections.isEmpty else {
             return CorrectedConversion(conversion: conversion, ignored: [], unapplied: [])
         }
-        let structure = structure(of: conversion)
-        let conversion = structure.conversion
-        var run = Run(corrections: corrections, applied: structure.applied)
-        var result = conversion
-        let corrected = run.correctedBlocks(of: conversion)
-        var blocks = corrected.blocks
-        var notes = run.correctedNotes(of: conversion)
+        let structured = structure(of: conversion)
+        var run = Run(corrections: corrections, applied: structured.applied)
+        let corrected = run.correctedBlocks(structured.conversion.locatedBlocks)
+        var blocks = corrected.kept
+        var notes = run.correctedNotes(structured.conversion.locatedNotes)
         run.replaceWords(in: &blocks, and: &notes)
 
         // A note whose only references were in ignored or edited-away text
         // goes with them; a note that nothing referred to before stays.
-        let referencedBefore = Set(conversion.document.blocks.flatMap(\.referencedNoteIDs))
-        let referencedNow = Set(blocks.flatMap(\.referencedNoteIDs))
-        let keep = notes.map { !referencedBefore.contains($0.id) || referencedNow.contains($0.id) }
-        if conversion.noteSources.count == notes.count {
-            result.noteSources = zip(conversion.noteSources, keep).filter(\.1).map(\.0)
-        }
-        result.document.notes = zip(notes, keep).filter(\.1).map(\.0)
-        result.document.chapters = Chapter.chapters(from: blocks, fallbackTitle: conversion.document.metadata.title)
-        if corrected.sources.count == blocks.count {
-            result.blockSources = corrected.sources
-        }
+        let referencedBefore = Set(structured.conversion.locatedBlocks.flatMap(\.block.referencedNoteIDs))
+        let referencedNow = Set(blocks.flatMap(\.block.referencedNoteIDs))
+        var result = structured.conversion
+        result.locatedBlocks = blocks
+        result.locatedNotes = notes
+            .filter { !referencedBefore.contains($0.note.id) || referencedNow.contains($0.note.id) }
         let unapplied = corrections.enumerated().filter { !run.applied.contains($0.offset) }.map(\.element)
         return CorrectedConversion(conversion: result, ignored: corrected.ignored, unapplied: unapplied)
     }
-}
-
-/// The blocks of a conversion after their edits and types.
-private struct CorrectedBlocks {
-    var blocks: [Block]
-    /// Aligned with ``blocks``; empty when the blocks could not be located.
-    var sources: [BlockSource]
-    var ignored: [IgnoredBlock]
 }
 
 /// The state of one pass over a conversion: which corrections found their
@@ -155,50 +134,44 @@ private struct Run {
     let corrections: [Correction]
     var applied: Set<Int>
 
-    /// The blocks of `conversion` with edits and types applied, their
-    /// sources, and the blocks that were left out.
-    ///
-    /// Without a source for every block nothing can be located: the blocks
-    /// come back unchanged and no sources are returned.
-    mutating func correctedBlocks(
-        of conversion: Conversion
-    ) -> CorrectedBlocks {
-        let originals = conversion.document.blocks
-        guard conversion.blockSources.count == originals.count else {
-            return CorrectedBlocks(blocks: originals, sources: [], ignored: [])
-        }
-        var blocks: [Block] = []
-        var sources: [BlockSource] = []
-        var ignored: [IgnoredBlock] = []
-        for (original, source) in zip(originals, conversion.blockSources) {
-            if let block = corrected(original, at: source) {
-                blocks.append(block)
-                sources.append(source)
+    /// `blocks` with edits and types applied, split into those kept and
+    /// those left out. A block keeps its block style: an edit or a type does
+    /// not change what recognition saw.
+    mutating func correctedBlocks(_ blocks: [LocatedBlock]) -> (kept: [LocatedBlock], ignored: [LocatedBlock]) {
+        var kept: [LocatedBlock] = []
+        var ignored: [LocatedBlock] = []
+        for original in blocks {
+            if let block = corrected(original.block, at: original.source) {
+                var located = original
+                located.block = block
+                kept.append(located)
             } else {
-                ignored.append(IgnoredBlock(block: original, source: source))
+                ignored.append(original)
             }
         }
-        return CorrectedBlocks(blocks: blocks, sources: sources, ignored: ignored)
+        return (kept, ignored)
     }
 
-    /// The notes of `conversion` with the edits applied.
-    mutating func correctedNotes(of conversion: Conversion) -> [Note] {
-        var notes = conversion.document.notes
-        guard conversion.noteSources.count == notes.count else { return notes }
+    /// `notes` with the edits applied.
+    mutating func correctedNotes(_ notes: [LocatedNote]) -> [LocatedNote] {
+        var notes = notes
         for index in notes.indices {
-            notes[index].content = edited(notes[index].content, at: conversion.noteSources[index])
+            notes[index].note.content = edited(notes[index].note.content, at: notes[index].source)
         }
         return notes
     }
 
     /// Applies every word replacement to the text of all blocks and notes.
-    mutating func replaceWords(in blocks: inout [Block], and notes: inout [Note]) {
+    mutating func replaceWords(in blocks: inout [LocatedBlock], and notes: inout [LocatedNote]) {
         for (number, correction) in corrections.enumerated() {
             guard case let .replaceWord(word, replacement) = correction else { continue }
             applied.insert(number)
-            blocks = blocks.map { $0.replacingContent($0.content.replacingWord(word, with: replacement)) }
+            for index in blocks.indices {
+                let block = blocks[index].block
+                blocks[index].block = block.replacingContent(block.content.replacingWord(word, with: replacement))
+            }
             for index in notes.indices {
-                notes[index].content = notes[index].content.replacingWord(word, with: replacement)
+                notes[index].note.content = notes[index].note.content.replacingWord(word, with: replacement)
             }
         }
     }

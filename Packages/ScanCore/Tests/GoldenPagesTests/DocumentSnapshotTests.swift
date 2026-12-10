@@ -12,12 +12,14 @@ struct DocumentSnapshotTests {
 
     @Test("records each block's deciding rule and reports a different one")
     func rules() {
-        let styles = BlockStyles(blocks: [BlockStyle(rule: .largerThanText), BlockStyle(rule: .paragraph)])
-        let expected = DocumentSnapshot(document: document, unlinkedReferences: 0, unlinkedNotes: 0, styles: styles)
+        let styles = [BlockStyle(rule: .largerThanText), BlockStyle(rule: .paragraph)]
+        let expected = DocumentSnapshot(
+            document: document, unlinkedReferences: 0, unlinkedNotes: 0, blockStyles: styles
+        )
         #expect(expected.blocks.map(\.rule) == ["largerThanText", "paragraph"])
 
-        let other = BlockStyles(blocks: [BlockStyle(rule: .bodySizeBold), BlockStyle(rule: .paragraph)])
-        let actual = DocumentSnapshot(document: document, unlinkedReferences: 0, unlinkedNotes: 0, styles: other)
+        let other = [BlockStyle(rule: .bodySizeBold), BlockStyle(rule: .paragraph)]
+        let actual = DocumentSnapshot(document: document, unlinkedReferences: 0, unlinkedNotes: 0, blockStyles: other)
         #expect(actual.differences(from: expected) == ["block 0: rule bodySizeBold, expected largerThanText"])
         #expect(expected.differences(from: expected).isEmpty)
     }

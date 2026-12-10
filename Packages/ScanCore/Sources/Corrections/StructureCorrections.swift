@@ -54,97 +54,90 @@ extension CorrectionSet {
         return removed
     }
 
-    // swiftlint:disable function_parameter_count
-
     /// Splits the note text at `anchor`: the first part stays the note, the
     /// rest is not a note and goes among the blocks, where its place on the
-    /// page puts it. Returns whether there was a note to split.
+    /// page puts it. Neither part has a block style. Returns whether there
+    /// was a note to split.
     private func splitNote(
         at anchor: BlockAnchor, offset: Int, of text: String,
-        notes: inout [Note], noteSources: inout [BlockSource],
-        blocks: inout [Block], sources: inout [BlockSource]
+        notes: inout [LocatedNote], blocks: inout [LocatedBlock]
     ) -> Bool {
-        guard noteSources.count == notes.count, let index = noteSources.firstIndex(where: anchor.matches),
-              notes[index].content.canonicalText == text,
-              let parts = notes[index].content.splitting(atCanonicalOffset: offset) else { return false }
-        let places = noteSources[index].split(afterCharacters: offset, of: text.count)
-        notes[index].content = parts.first
-        noteSources[index] = places.first
-        let position = sources.firstIndex { places.second.isBefore($0) } ?? sources.count
-        blocks.insert(.paragraph(parts.second), at: position)
-        sources.insert(places.second, at: position)
+        guard let (index, located) = notes.atPlace(of: anchor), located.note.content.canonicalText == text,
+              let parts = located.note.content.splitting(atCanonicalOffset: offset) else { return false }
+        let places = located.source.split(afterCharacters: offset, of: text.count)
+        var note = located.note
+        note.content = parts.first
+        notes[index] = LocatedNote(note, source: places.first)
+        let position = blocks.firstIndex { places.second.isBefore($0.source) } ?? blocks.count
+        blocks.insert(LocatedBlock(.paragraph(parts.second), source: places.second), at: position)
         return true
     }
 
-    // swiftlint:enable function_parameter_count
-
-    /// Applies the merges and splits in order, giving the blocks, sources
-    /// and the numbers of the corrections that found their blocks.
-    ///
-    /// Without a source for every block nothing can be located and the
-    /// conversion comes back as it was.
+    /// Applies the merges and splits in order, giving the conversion and the
+    /// numbers of the corrections that found their blocks. A block a merge or
+    /// split made has no block style: recognition never saw it.
     func structure(of conversion: Conversion) -> (conversion: Conversion, applied: Set<Int>) {
-        var blocks = conversion.document.blocks
-        var sources = conversion.blockSources
-        var notes = conversion.document.notes
-        var noteSources = conversion.noteSources
+        var blocks = conversion.locatedBlocks
+        var notes = conversion.locatedNotes
         var applied = Set<Int>()
-        guard sources.count == blocks.count else { return (conversion, applied) }
         for (number, correction) in corrections.enumerated() {
             switch correction {
             case let .merge(first, second):
-                guard let index = sources.firstIndex(where: first.matches), index + 1 < blocks.count,
-                      second.matches(sources[index + 1]),
-                      let merged = blocks[index].merged(with: blocks[index + 1]) else { continue }
-                var source = sources[index]
-                source.continuations += sources[index + 1].areas
+                guard let (index, head) = blocks.atPlace(of: first), index + 1 < blocks.count,
+                      second.matches(blocks[index + 1].source),
+                      let merged = head.merged(with: blocks[index + 1]) else { continue }
                 blocks.replaceSubrange(index ... index + 1, with: [merged])
-                sources.replaceSubrange(index ... index + 1, with: [source])
                 applied.insert(number)
             case let .split(anchor, offset, text):
-                if !sources.contains(where: anchor.matches),
-                   splitNote(at: anchor, offset: offset, of: text, notes: &notes, noteSources: &noteSources,
-                             blocks: &blocks, sources: &sources)
-                {
+                if let (index, block) = blocks.atPlace(of: anchor) {
+                    guard let parts = block.split(afterCharacters: offset, of: text) else { continue }
+                    blocks.replaceSubrange(index ... index, with: [parts.first, parts.second])
                     applied.insert(number)
-                    continue
+                } else if splitNote(at: anchor, offset: offset, of: text, notes: &notes, blocks: &blocks) {
+                    applied.insert(number)
                 }
-                guard let index = sources.firstIndex(where: anchor.matches),
-                      let content = blocks[index].splittableContent, content.canonicalText == text,
-                      let parts = content.splitting(atCanonicalOffset: offset) else { continue }
-                let places = sources[index].split(afterCharacters: offset, of: text.count)
-                blocks.replaceSubrange(index ... index, with: [
-                    blocks[index].replacingContent(parts.first), blocks[index].replacingContent(parts.second),
-                ])
-                sources.replaceSubrange(index ... index, with: [places.first, places.second])
-                applied.insert(number)
             default:
                 continue
             }
         }
         var result = conversion
-        result.document.chapters = Chapter.chapters(from: blocks, fallbackTitle: conversion.document.metadata.title)
-        result.blockSources = sources
-        result.document.notes = notes
-        result.noteSources = noteSources
+        result.locatedBlocks = blocks
+        result.locatedNotes = notes
         return (result, applied)
+    }
+}
+
+private extension LocatedBlock {
+    /// This block with the text of `next` after it, lying where both did;
+    /// `nil` when either is a figure.
+    func merged(with next: LocatedBlock) -> LocatedBlock? {
+        guard let content = block.splittableContent, let more = next.block.splittableContent else { return nil }
+        var merged = source
+        merged.continuations += next.source.areas
+        return LocatedBlock(block.replacingContent(content.joined(with: more)), source: merged)
+    }
+
+    /// This block cut in two after `offset` characters of `text`, which must
+    /// be its canonical text; `nil` for a figure or a text that changed.
+    func split(afterCharacters offset: Int, of text: String) -> (first: LocatedBlock, second: LocatedBlock)? {
+        guard let content = block.splittableContent, content.canonicalText == text,
+              let parts = content.splitting(atCanonicalOffset: offset) else { return nil }
+        let places = source.split(afterCharacters: offset, of: text.count)
+        return (
+            LocatedBlock(block.replacingContent(parts.first), source: places.first),
+            LocatedBlock(block.replacingContent(parts.second), source: places.second)
+        )
     }
 }
 
 private extension Block {
     /// The text of a heading or paragraph; `nil` for a figure.
     var splittableContent: [Inline]? {
-        switch self {
-        case let .heading(_, content), let .paragraph(content): content
-        case .figure: nil
+        if case .figure = self {
+            nil
+        } else {
+            content
         }
-    }
-
-    /// This block with the text of `next` after it; `nil` when either is a
-    /// figure.
-    func merged(with next: Block) -> Block? {
-        guard let content = splittableContent, let more = next.splittableContent else { return nil }
-        return replacingContent(content.joined(with: more))
     }
 }
 

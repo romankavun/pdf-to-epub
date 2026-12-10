@@ -81,10 +81,7 @@ func runGolden(_ golden: GoldenCase) async throws {
     }
     let conversion = try await DocumentConverter(engine: VisionOCREngine(), preparer: preparer)
         .analyze(pageURLs: urls, metadata: metadata)
-    let actual = DocumentSnapshot(
-        document: conversion.document, unlinkedReferences: conversion.unlinkedReferences,
-        unlinkedNotes: conversion.unlinkedNotes, styles: conversion.styles
-    )
+    let actual = DocumentSnapshot(conversion)
 
     if GoldenStore.isRecording {
         try GoldenStore.save(actual, as: golden.name)

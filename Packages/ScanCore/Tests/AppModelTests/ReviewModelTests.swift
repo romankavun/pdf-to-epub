@@ -4,6 +4,7 @@ import DocumentModel
 import Foundation
 import LayoutAnalysis
 import Testing
+import TestSupport
 
 private let urls = ["1.png", "2.png", "3.png", "4.png"].map { URL(fileURLWithPath: "/pages/\($0)") }
 
@@ -12,7 +13,8 @@ private func box(_ y: Double) -> CGRect {
 }
 
 /// Four pages: a cover with no blocks, a clean page, and two pages with a
-/// suspicious word each ("Журавeль" has a Latin "o").
+/// suspicious word each ("Журавeль" has a Latin "o"). The note text is at
+/// the foot of the last page.
 private func sampleConversion() -> Conversion {
     let blocks: [Block] = [
         .heading(level: 1, content: ["Chapter"]),
@@ -27,13 +29,14 @@ private func sampleConversion() -> Conversion {
         notes: [Note(id: "note-1", label: "7", content: ["Note."])]
     )
     return Conversion(
-        document: document,
+        placing: document,
         pageURLs: urls,
         blockSources: [
             BlockSource(page: 1, box: box(0.1)), BlockSource(page: 1, box: box(0.3)),
             BlockSource(page: 2, box: box(0.1)), BlockSource(page: 2, box: box(0.3)),
             BlockSource(page: 3, box: box(0.1)),
-        ]
+        ],
+        noteSources: [BlockSource(page: 3, box: box(0.8))]
     )
 }
 
@@ -49,7 +52,7 @@ struct ReviewModelTests {
             [],
             [.block(0), .block(1)],
             [.block(2), .block(3)],
-            [.block(4)],
+            [.block(4), .note("note-1")],
         ])
         #expect(model.pages[1].items[0].kind == .heading(level: 1))
         #expect(model.pages[2].items[1].kind == .figure(imageID: "figure-001"))
@@ -139,8 +142,7 @@ struct ReviewModelTests {
     @Test("a document without flagged words has no issues to visit")
     func noIssues() {
         var conversion = sampleConversion()
-        conversion.document.chapters[0].blocks = [.paragraph(["Clean."])]
-        conversion.blockSources = [BlockSource(page: 1, box: box(0.1))]
+        conversion.locatedBlocks = [LocatedBlock(.paragraph(["Clean."]), source: BlockSource(page: 1, box: box(0.1)))]
         let model = ReviewModel(conversion: conversion)
 
         model.goToNextIssue()
@@ -155,10 +157,10 @@ struct ReviewModelTests {
         var conversion = sampleConversion()
         var source = BlockSource(page: 2, box: box(0.3))
         source.add(box(0.05), onPage: 3)
-        conversion.blockSources[3] = source
+        conversion.locatedBlocks[3].source = source
         let model = ReviewModel(conversion: conversion)
 
-        #expect(model.pages[3].items.map(\.id) == [.block(3), .block(4)])
+        #expect(model.pages[3].items.map(\.id) == [.block(3), .block(4), .note("note-1")])
         let start = model.pages[2].items[1], end = model.pages[3].items[0]
         #expect(start.box == box(0.3) && end.box == box(0.05))
         #expect(!start.continuesFromPreviousPage && start.continuesOnNextPage)
@@ -172,7 +174,7 @@ struct ReviewModelTests {
         var conversion = sampleConversion()
         var source = BlockSource(page: 2, box: box(0.1))
         source.add(box(0.0), onPage: 3)
-        conversion.blockSources[2] = source
+        conversion.locatedBlocks[2].source = source
         let model = ReviewModel(conversion: conversion)
 
         #expect(model.issueCount == 2)
@@ -188,7 +190,7 @@ struct ReviewModelTests {
         var conversion = sampleConversion()
         var source = BlockSource(page: 2, box: box(0.3))
         source.add(box(0.05), onPage: 3)
-        conversion.blockSources[3] = source
+        conversion.locatedBlocks[3].source = source
         let model = ReviewModel(conversion: conversion)
 
         model.goToPage(3)
@@ -203,11 +205,16 @@ struct ReviewModelTests {
     @Test("linked note texts are shown on their page, in place, with flagged words")
     func notes() {
         var conversion = sampleConversion()
-        conversion.document.notes = [
-            Note(id: "note-1", label: "7", content: ["A n0te with ", .emphasis("text"), "."]),
-            Note(id: "note-2", label: "8", content: ["Clean note."]),
+        conversion.locatedNotes = [
+            LocatedNote(
+                Note(id: "note-1", label: "7", content: ["A n0te with ", .emphasis("text"), "."]),
+                source: BlockSource(page: 2, box: box(0.2))
+            ),
+            LocatedNote(
+                Note(id: "note-2", label: "8", content: ["Clean note."]),
+                source: BlockSource(page: 3, box: box(0.5))
+            ),
         ]
-        conversion.noteSources = [BlockSource(page: 2, box: box(0.2)), BlockSource(page: 3, box: box(0.5))]
         let model = ReviewModel(conversion: conversion)
 
         #expect(model.pages[2].items.map(\.id) == [.block(2), .note("note-1"), .block(3)])

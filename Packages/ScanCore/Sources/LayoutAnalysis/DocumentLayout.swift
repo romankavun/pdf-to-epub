@@ -71,42 +71,56 @@ public struct BlockSource: Sendable, Equatable, Codable {
 
 /// The structure recovered from the pages of a document.
 public struct DocumentLayout: Sendable, Equatable {
-    /// Headings, paragraphs and figures in reading order. The text of a
-    /// linked note is not among them.
-    public var blocks: [Block]
-    /// The origin of each block of ``blocks``, in the same order.
-    public var sources: [BlockSource]
+    /// Headings, paragraphs and figures in reading order, each with its
+    /// block source and block style. The text of a linked note is not among
+    /// them.
+    public var locatedBlocks: [LocatedBlock]
     /// The notes that text refers to, in the order their text appears in
-    /// the document. Identifiers are `note-N`, where N counts every note text
-    /// found, linked or not.
-    public var notes: [Note]
-    /// Where the text of each note of ``notes`` lies, in the same order.
-    public var noteSources: [BlockSource]
+    /// the document, each with the block source and block style of its note
+    /// text. Identifiers are `note-N`, where N counts every note text found,
+    /// linked or not.
+    public var locatedNotes: [LocatedNote]
+    /// The lines left out of the document as page furniture, in page order,
+    /// top to bottom.
+    public var pageFurniture: [PageFurniture]
     /// References that could not be linked to a note. They stay in the text
     /// as their label.
     public var unlinkedReferences: Int
-    /// Note texts that nothing refers to. They stay in ``blocks`` as
+    /// Note texts that nothing refers to. They stay among the blocks as
     /// paragraphs that start with their label, so no text is lost.
     public var unlinkedNotes: Int
-    /// How each block and note looks and why it got its type, and the page
-    /// furniture left out of ``blocks``.
-    public var styles: BlockStyles
 
     public init(
-        blocks: [Block],
-        sources: [BlockSource] = [],
-        notes: [Note] = [],
-        noteSources: [BlockSource] = [],
+        locatedBlocks: [LocatedBlock],
+        locatedNotes: [LocatedNote] = [],
+        pageFurniture: [PageFurniture] = [],
         unlinkedReferences: Int = 0,
-        unlinkedNotes: Int = 0,
-        styles: BlockStyles = BlockStyles()
+        unlinkedNotes: Int = 0
     ) {
-        self.blocks = blocks
-        self.sources = sources
-        self.notes = notes
-        self.noteSources = noteSources
+        self.locatedBlocks = locatedBlocks
+        self.locatedNotes = locatedNotes
+        self.pageFurniture = pageFurniture
         self.unlinkedReferences = unlinkedReferences
         self.unlinkedNotes = unlinkedNotes
-        self.styles = styles
+    }
+
+    /// The blocks of ``locatedBlocks`` alone.
+    public var blocks: [Block] {
+        locatedBlocks.map(\.block)
+    }
+
+    /// The block source of each block of ``locatedBlocks``.
+    public var sources: [BlockSource] {
+        locatedBlocks.map(\.source)
+    }
+
+    /// The notes of ``locatedNotes`` alone.
+    public var notes: [Note] {
+        locatedNotes.map(\.note)
+    }
+
+    /// The block source of each note text of ``locatedNotes``.
+    public var noteSources: [BlockSource] {
+        locatedNotes.map(\.source)
     }
 }

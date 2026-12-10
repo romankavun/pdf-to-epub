@@ -33,28 +33,26 @@ public enum StyleGrouping {
     /// The styles of a document in order of first appearance.
     ///
     /// - Parameters:
-    ///   - blocks: The recognized blocks, in reading order.
-    ///   - blockSources: The origin of each block, in the same order.
-    ///   - noteSources: The origin of each note text, in note order.
-    ///   - styles: The style of each block, note and line of page furniture.
-    ///   Entries without a counterpart in the other arrays are left out.
+    ///   - blocks: The recognized located blocks, in reading order. A block
+    ///     without a block style is left out.
+    ///   - notes: The recognized located notes, in note order. A note
+    ///     without a block style is left out.
+    ///   - pageFurniture: The page furniture, in page order.
     public static func styles(
-        blocks: [Block], blockSources: [BlockSource], noteSources: [BlockSource], styles: BlockStyles
+        blocks: [LocatedBlock], notes: [LocatedNote], pageFurniture: [PageFurniture]
     ) -> [Style] {
         var entries: [Entry] = []
-        for (index, (block, style)) in zip(blocks, styles.blocks).enumerated() {
+        for (index, located) in blocks.enumerated() {
+            guard let style = located.style else { continue }
             entries.append(Entry(
-                member: .block(index), type: type(of: block), style: style,
-                area: blockSources.indices.contains(index) ? blockSources[index].start : nil
+                member: .block(index), type: type(of: located.block), style: style, area: located.source.start
             ))
         }
-        for (index, style) in styles.notes.enumerated() {
-            entries.append(Entry(
-                member: .note(index), type: .note, style: style,
-                area: noteSources.indices.contains(index) ? noteSources[index].start : nil
-            ))
+        for (index, located) in notes.enumerated() {
+            guard let style = located.style else { continue }
+            entries.append(Entry(member: .note(index), type: .note, style: style, area: located.source.start))
         }
-        for (index, furniture) in styles.pageFurniture.enumerated() {
+        for (index, furniture) in pageFurniture.enumerated() {
             entries.append(Entry(
                 member: .pageFurniture(index), type: .pageFurniture, style: furniture.style, area: furniture.area
             ))
@@ -84,7 +82,7 @@ public enum StyleGrouping {
                 rule: signature.rule,
                 number: sharing.count > 1 ? sharing.firstIndex(of: signature).map { $0 + 1 } : nil,
                 members: members.map(\.member),
-                pages: Array(Set(members.compactMap(\.area?.page))).sorted(),
+                pages: Array(Set(members.map(\.area.page))).sorted(),
                 paletteIndex: paletteIndex,
                 typical: typical(of: members.map(\.style))
             )
@@ -142,15 +140,15 @@ public enum StyleGrouping {
         let member: StyleMember
         let type: StyleType
         let style: BlockStyle
-        let area: PageArea?
+        let area: PageArea
 
-        /// The page it starts on; an entry without a place goes last.
+        /// The page it starts on.
         var page: Int {
-            area?.page ?? .max
+            area.page
         }
 
         var top: Double {
-            area.map { Double($0.box.minY) } ?? 0
+            Double(area.box.minY)
         }
     }
 

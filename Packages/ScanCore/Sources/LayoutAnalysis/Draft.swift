@@ -31,6 +31,32 @@ enum DraftBlock: Equatable {
     case note(marker: Int, [Piece])
 }
 
+/// A draft block with its block source and block style, as assembly
+/// produces it: what the note linker turns into located blocks and notes.
+struct LocatedDraft {
+    var block: DraftBlock
+    var source: BlockSource
+    var style: BlockStyle
+
+    var isFigure: Bool {
+        if case .figure = block {
+            true
+        } else {
+            false
+        }
+    }
+
+    /// Gives a figure the caption found under it, lying at `area`. A
+    /// captioned figure looks like its caption, so it takes the caption's
+    /// `style`.
+    mutating func takeCaption(_ caption: [Piece], at area: BlockSource, style: BlockStyle) {
+        guard case let .figure(imageID, _) = block else { return }
+        block = .figure(imageID: imageID, caption: caption)
+        source.add(area)
+        self.style = style
+    }
+}
+
 /// What sets a heading apart.
 enum HeadingStyle {
     /// Set in larger type than the body text.

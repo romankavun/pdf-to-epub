@@ -124,11 +124,7 @@ public struct DocumentGenerator: Sendable {
             note.content = inlines(&generator, noteIDs: [])
             return note
         }
-        let metadata = DocumentMetadata(
-            identifier: "urn:uuid:\(generator.int(0 ... 999_999))", title: words(&generator, count: 1 ... 4),
-            author: generator.chance(0.7) ? words(&generator, count: 1 ... 3) : nil,
-            language: generator.pick(["uk", "en", "uk-UA"])
-        )
+        let metadata = metadata(&generator)
         let document = Document(
             metadata: metadata,
             chapters: Chapter.chapters(from: blocks, fallbackTitle: metadata.title),
@@ -137,36 +133,58 @@ public struct DocumentGenerator: Sendable {
         )
         let places = layout == .tidy ? tidyPlaces(of: blocks, noteCount: notes.count, &generator)
             : wildPlaces(blockCount: blocks.count, noteCount: notes.count, &generator)
+        // A conversion that recognition did not make has no styles.
+        let hasStyles = !generator.chance(0.2)
+        func style(_ generator: inout SeededGenerator) -> BlockStyle? {
+            hasStyles ? self.style(&generator) : nil
+        }
+        let locatedBlocks = zip(blocks, places.blocks).map { block, source in
+            LocatedBlock(block, source: source, style: style(&generator))
+        }
+        let locatedNotes = zip(filledNotes, places.notes).map { note, source in
+            LocatedNote(note, source: source, style: style(&generator))
+        }
         let conversion = Conversion(
-            document: document,
+            metadata: metadata,
+            locatedBlocks: locatedBlocks,
+            locatedNotes: locatedNotes,
+            pageFurniture: hasStyles ? pageFurniture(for: places, &generator) : [],
+            images: images,
+            coverImageID: document.coverImageID,
+            pageURLs: pageURLs(count: places.pages, &generator),
             unlinkedReferences: layout == .wild ? generator.int(0 ... 9) : 0,
-            unlinkedNotes: layout == .wild ? generator.int(0 ... 9) : 0,
-            pageURLs: (0 ..< places.pages).map { page in
-                let name = text == .wild && generator.chance(0.5) ? "сторінка \(page) é" : String(page)
-                return URL(fileURLWithPath: "/scans/document/\(name).png")
-            },
-            blockSources: places.blocks,
-            noteSources: places.notes,
-            // A project made before styles were kept has none.
-            styles: generator.chance(0.2) ? nil : styles(for: places, &generator)
+            unlinkedNotes: layout == .wild ? generator.int(0 ... 9) : 0
         )
         return (document, conversion)
     }
 
-    /// A style for every block and note of `places` and a little page furniture.
-    private func styles(for places: Places, _ generator: inout SeededGenerator) -> BlockStyles {
-        BlockStyles(
-            blocks: places.blocks.map { _ in style(&generator) },
-            notes: places.notes.map { _ in style(&generator) },
-            pageFurniture: (0 ..< generator.int(0 ... 3)).map { _ in
-                PageFurniture(
-                    area: PageArea(page: generator.int(0 ... max(0, places.pages - 1)), box: CGRect(
-                        x: generator.double(0 ... 0.5), y: generator.double(0 ... 1), width: 0.3, height: 0.02
-                    )),
-                    text: words(&generator, count: 1 ... 3), style: style(&generator)
-                )
-            }
+    /// A title, maybe an author, and a language.
+    private func metadata(_ generator: inout SeededGenerator) -> DocumentMetadata {
+        DocumentMetadata(
+            identifier: "urn:uuid:\(generator.int(0 ... 999_999))", title: words(&generator, count: 1 ... 4),
+            author: generator.chance(0.7) ? words(&generator, count: 1 ... 3) : nil,
+            language: generator.pick(["uk", "en", "uk-UA"])
         )
+    }
+
+    /// The page files of `count` pages, some with awkward names in wild text.
+    private func pageURLs(count: Int, _ generator: inout SeededGenerator) -> [URL] {
+        (0 ..< count).map { page in
+            let name = text == .wild && generator.chance(0.5) ? "сторінка \(page) é" : String(page)
+            return URL(fileURLWithPath: "/scans/document/\(name).png")
+        }
+    }
+
+    /// A little page furniture on the pages of `places`.
+    private func pageFurniture(for places: Places, _ generator: inout SeededGenerator) -> [PageFurniture] {
+        (0 ..< generator.int(0 ... 3)).map { _ in
+            PageFurniture(
+                area: PageArea(page: generator.int(0 ... max(0, places.pages - 1)), box: CGRect(
+                    x: generator.double(0 ... 0.5), y: generator.double(0 ... 1), width: 0.3, height: 0.02
+                )),
+                text: words(&generator, count: 1 ... 3), style: style(&generator)
+            )
+        }
     }
 
     /// A style with features anywhere in their range.

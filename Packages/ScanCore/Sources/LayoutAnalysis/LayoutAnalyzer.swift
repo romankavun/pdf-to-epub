@@ -155,10 +155,9 @@ public struct LayoutAnalyzer: Sendable {
             assemble(page, at: pageIndex, into: &assembly, context: context)
         }
         flush(&assembly, context: context)
-        promoteBodySizeHeadings(in: &assembly.blocks)
-        var layout = NoteLinker(markers: markers)
-            .layout(of: assembly.blocks, sources: assembly.sources, styles: assembly.styles)
-        layout.styles.pageFurniture = pageFurniture(
+        promoteBodySizeHeadings(in: &assembly.drafts)
+        var layout = NoteLinker(markers: markers).layout(of: assembly.drafts)
+        layout.pageFurniture = pageFurniture(
             pageNumbers: pageNumbers, runningLines: runningLines, context: context
         )
         return layout
@@ -177,14 +176,16 @@ public struct LayoutAnalyzer: Sendable {
             switch element {
             case let .picture(picture):
                 flush(&assembly, context: context)
-                assembly.blocks.append(.figure(imageID: picture.imageID, caption: []))
-                assembly.sources.append(BlockSource(page: pageIndex, box: picture.box))
-                assembly.styles.append(style(
-                    ofPictureAt: picture.box, page: pageIndex,
-                    stepAbove: previous.map { Double(picture.box.minY - $0.box.minY) }, context: context
+                assembly.drafts.append(LocatedDraft(
+                    block: .figure(imageID: picture.imageID, caption: []),
+                    source: BlockSource(page: pageIndex, box: picture.box),
+                    style: style(
+                        ofPictureAt: picture.box, page: pageIndex,
+                        stepAbove: previous.map { Double(picture.box.minY - $0.box.minY) }, context: context
+                    )
                 ))
                 // Whatever comes next is judged as a possible caption.
-                assembly.draft = Draft(headingStyle: nil, figureIndex: assembly.blocks.count - 1)
+                assembly.draft = Draft(headingStyle: nil, figureIndex: assembly.drafts.count - 1)
                 previous = nil
                 afterPicture = true
             case let .row(row):
@@ -252,20 +253,18 @@ public struct LayoutAnalyzer: Sendable {
 
     /// A document whose only headings are set at body size has no use for a
     /// second level: they become level 1.
-    private func promoteBodySizeHeadings(in blocks: inout [DraftBlock]) {
-        let hasLarger = blocks.contains {
-            if case .heading(1, _) = $0 {
+    private func promoteBodySizeHeadings(in drafts: inout [LocatedDraft]) {
+        let hasLarger = drafts.contains {
+            if case .heading(1, _) = $0.block {
                 true
             } else {
                 false
             }
         }
         guard !hasLarger else { return }
-        blocks = blocks.map { block in
-            if case let .heading(_, pieces) = block {
-                .heading(level: 1, pieces)
-            } else {
-                block
+        for index in drafts.indices {
+            if case let .heading(_, pieces) = drafts[index].block {
+                drafts[index].block = .heading(level: 1, pieces)
             }
         }
     }
@@ -328,17 +327,12 @@ public struct LayoutAnalyzer: Sendable {
                 isUnderPicture: finished.isUnderPicture, opensWithNoteLabel: finished.noteMarker != nil
             ), context: context)
         }
-        if let index = finished.figureIndex, case let .figure(imageID, _) = assembly.blocks[index],
+        if let index = finished.figureIndex, assembly.drafts[index].isFigure,
            let rule = captionRule(of: finished, gapBelow: gapBelow, metrics: context.metrics)
         {
-            assembly.blocks[index] = .figure(imageID: imageID, caption: finished.pieces)
-            assembly.sources[index].add(source)
-            // A captioned figure looks like its caption.
-            assembly.styles[index] = style(rule)
+            assembly.drafts[index].takeCaption(finished.pieces, at: source, style: style(rule))
         } else {
-            assembly.blocks.append(finished.block)
-            assembly.sources.append(source)
-            assembly.styles.append(style(finished.rule))
+            assembly.drafts.append(LocatedDraft(block: finished.block, source: source, style: style(finished.rule)))
         }
     }
 
@@ -384,10 +378,6 @@ private struct PageMeasures {
 
 /// The blocks finished so far and the one in progress.
 private struct Assembly {
-    var blocks: [DraftBlock] = []
-    /// The origin of each block of `blocks`.
-    var sources: [BlockSource] = []
-    /// The style of each block of `blocks`.
-    var styles: [BlockStyle] = []
+    var drafts: [LocatedDraft] = []
     var draft: Draft?
 }

@@ -2,6 +2,7 @@ import Conversion
 import Corrections
 import DocumentModel
 import Testing
+import TestSupport
 
 @Suite("Word replacement")
 struct WordReplacementTests {
@@ -37,7 +38,7 @@ struct WordReplacementTests {
             ])],
             notes: [Note(id: "n", label: "1", content: ["no teh"])]
         )
-        #expect(WordReplacement.occurrences(of: "teh", in: Conversion(document: document)) == 5)
-        #expect(WordReplacement.occurrences(of: "", in: Conversion(document: document)) == 0)
+        #expect(WordReplacement.occurrences(of: "teh", in: Conversion(madeUpSourcesFor: document)) == 5)
+        #expect(WordReplacement.occurrences(of: "", in: Conversion(madeUpSourcesFor: document)) == 0)
     }
 }

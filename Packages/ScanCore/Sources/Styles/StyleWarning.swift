@@ -52,27 +52,30 @@ public enum StyleWarning: Sendable, Equatable, Hashable {
     ///
     /// - Parameters:
     ///   - style: A style of the document.
-    ///   - styles: The block styles the document's styles were grouped from,
-    ///     for measurements of each member.
+    ///   - pageFurniture: The page furniture the document's styles were
+    ///     grouped from, for the text and measurements of each line.
     ///   - blocks: The document's recognized blocks, for the text of
     ///     one-line paragraphs; without them that rule is off.
     ///   - misrecognized: The blocks and note texts whose text was probably
     ///     misrecognized. Judging that needs a dictionary, which the caller
     ///     has; without one, pass none and the rule is off.
     public init?(
-        for style: Style, in styles: BlockStyles, blocks: [Block] = [], misrecognized: Set<StyleMember> = []
+        for style: Style, pageFurniture: [PageFurniture], blocks: [Block] = [], misrecognized: Set<StyleMember> = []
     ) {
         let misread = style.members.count { misrecognized.contains($0) }
         if misread >= Self.misrecognizedMinimum, misread * 2 > style.members.count {
             self = .mostlyMisrecognized(count: misread)
             return
         }
-        guard let warning = Self.lookWarning(for: style, in: styles, blocks: blocks) else { return nil }
+        guard let warning = Self.lookWarning(for: style, pageFurniture: pageFurniture, blocks: blocks)
+        else { return nil }
         self = warning
     }
 
     /// The warnings judged by measurements and the shape of the text.
-    private static func lookWarning(for style: Style, in styles: BlockStyles, blocks: [Block]) -> StyleWarning? {
+    private static func lookWarning(
+        for style: Style, pageFurniture: [PageFurniture], blocks: [Block]
+    ) -> StyleWarning? {
         switch style.type {
         case .heading:
             guard style.typical.zone != .body, style.pages.count >= edgeHeadingPages else { return nil }
@@ -89,10 +92,10 @@ public enum StyleWarning: Sendable, Equatable, Hashable {
             return open >= unjoinedLineMinimum && isCommon ? .unjoinedLines(count: open) : nil
         case .pageFurniture:
             let lines = style.members.compactMap { member -> PageFurniture? in
-                guard case let .pageFurniture(index) = member, styles.pageFurniture.indices.contains(index) else {
+                guard case let .pageFurniture(index) = member, pageFurniture.indices.contains(index) else {
                     return nil
                 }
-                return styles.pageFurniture[index]
+                return pageFurniture[index]
             }
             return !lines.isEmpty && (isLong(lines) || varies(lines)) ? .furnitureLooksLikeText : nil
         case .figure, .note:
@@ -105,11 +108,7 @@ public enum StyleWarning: Sendable, Equatable, Hashable {
     /// closing quote or bracket. A line cut off from the rest of its
     /// paragraph usually stops mid-sentence.
     public static func endsSentence(_ block: Block) -> Bool {
-        let content: [Inline] = switch block {
-        case let .heading(_, content), let .paragraph(content): content
-        case let .figure(figure): figure.caption
-        }
-        let text = content.compactMap { inline -> String? in
+        let text = block.content.compactMap { inline -> String? in
             switch inline {
             case let .text(text), let .emphasis(text), let .strong(text): text
             case .noteReference: nil

@@ -54,8 +54,8 @@ struct ConversionModelProjectTests {
         corrections.replaceWord("Text", with: "Fixed")
         var conversion = fakeConversion(title: "Saved title")
         conversion.pageURLs = threePages
-        conversion.document.metadata.author = "Author"
-        conversion.document.metadata.language = "en"
+        conversion.metadata.author = "Author"
+        conversion.metadata.language = "en"
         storage.projects[projectURL] = Project(conversion: conversion, corrections: corrections)
         let model = ConversionModel(pipeline: pipeline, storage: storage)
 

@@ -90,9 +90,9 @@ private struct Plan {
 private func randomPlan(for conversion: Conversion, _ random: inout SeededGenerator) -> Plan {
     var plan = Plan()
     let blocks = conversion.document.blocks
-    guard blocks.count == conversion.blockSources.count else { return plan }
+    guard blocks.count == conversion.locatedBlocks.count else { return plan }
     for index in Array(blocks.indices).shuffled(using: &random).prefix(random.int(1 ... 3)) {
-        let anchor = BlockAnchor(conversion.blockSources[index])
+        let anchor = BlockAnchor(conversion.locatedBlocks[index].source)
         let text = blocks[index].canonicalText
         switch random.int(0 ... 2) {
         case 0:
@@ -132,7 +132,7 @@ struct RealOCRInvariantTests {
         )
         // Retypes and ignores are in force.
         let blocks = after.conversion.document.blocks
-        let sources = after.conversion.blockSources
+        let sources = after.conversion.locatedBlocks.map(\.source)
         for (anchor, type) in plan.retypes {
             if type == .ignored {
                 try Property.require(
@@ -193,7 +193,7 @@ struct RealOCRInvariantTests {
             let plan = randomPlan(for: first, &random)
             try Property.require(
                 !plan.corrections.isEmpty,
-                "no corrections were generated: \(first.document.blocks.count) blocks, \(first.blockSources.count) sources"
+                "no corrections were generated: \(first.document.blocks.count) blocks, \(first.locatedBlocks.count) sources"
             )
             let before = plan.corrections.applying(to: first)
             let second = try await convert(urls)

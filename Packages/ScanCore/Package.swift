@@ -72,17 +72,19 @@ let package = Package(
         .testTarget(name: "TextReviewTests", dependencies: ["TextReview"]),
         .testTarget(
             name: "CorrectionsTests",
-            dependencies: ["Corrections", "Conversion", "DocumentModel", "LayoutAnalysis"]
+            dependencies: ["Corrections", "Conversion", "DocumentModel", "LayoutAnalysis", "TestSupport"]
         ),
         .testTarget(
             name: "ProjectStoreTests",
-            dependencies: ["ProjectStore", "Corrections", "Conversion", "DocumentModel", "LayoutAnalysis"]
+            dependencies: [
+                "ProjectStore", "Corrections", "Conversion", "DocumentModel", "LayoutAnalysis", "TestSupport",
+            ]
         ),
         .testTarget(
             name: "AppModelTests",
             dependencies: [
                 "AppModel", "Conversion", "DocumentModel", "Importing", "Preprocessing", "LayoutAnalysis",
-                "TextReview", "Corrections", "ProjectStore", "Styles",
+                "TextReview", "Corrections", "ProjectStore", "Styles", "TestSupport",
             ]
         ),
         .testTarget(name: "ImportingTests", dependencies: ["Importing"]),

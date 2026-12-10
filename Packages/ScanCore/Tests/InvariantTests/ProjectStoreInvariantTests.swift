@@ -67,8 +67,16 @@ struct ProjectStoreInvariantTests {
 
             let loaded = try store.load(from: url)
             try Property.require(loaded.conversion.document == conversion.document, "the document changed")
-            try Property.requireEqual(loaded.conversion.blockSources, conversion.blockSources, "block sources")
-            try Property.requireEqual(loaded.conversion.noteSources, conversion.noteSources, "note sources")
+            try Property.requireEqual(
+                loaded.conversion.locatedBlocks.map(\.source),
+                conversion.locatedBlocks.map(\.source),
+                "block sources"
+            )
+            try Property.requireEqual(
+                loaded.conversion.locatedNotes.map(\.source),
+                conversion.locatedNotes.map(\.source),
+                "note sources"
+            )
             try Property.requireEqual(loaded.conversion.pageURLs, conversion.pageURLs, "page URLs")
             try Property.requireEqual(
                 loaded.conversion.unlinkedReferences,

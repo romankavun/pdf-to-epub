@@ -85,7 +85,7 @@ public final class ReviewModel {
     public init(project: ProjectModel, detector: SuspiciousWordDetector = SuspiciousWordDetector()) {
         self.project = project
         self.detector = detector
-        images = Dictionary(project.base.document.images.map { ($0.id, $0.data) }) { first, _ in first }
+        images = Dictionary(project.base.images.map { ($0.id, $0.data) }) { first, _ in first }
         styleIndex = StyleIndex(base: project.base, detector: detector)
         rebuild()
     }
@@ -122,10 +122,9 @@ public final class ReviewModel {
     /// with its runs and where it lies. An item's box is the one on the page
     /// it starts on.
     private func items() -> [(item: Item, source: BlockSource)] {
-        let document = project.conversion.document
-        let language = SpellLanguage(languageCode: document.metadata.language)
+        let language = SpellLanguage(languageCode: project.conversion.metadata.language)
         let lostText = LostText.figures(in: project.conversion)
-        let labels = Dictionary(project.base.document.notes.map { ($0.id, $0.label) }) { first, _ in first }
+        let labels = Dictionary(project.base.notes.map { ($0.id, $0.label) }) { first, _ in first }
         func item(
             _ id: ItemID, _ kind: Kind, _ content: [Inline], _ source: BlockSource, flagging: Bool = true
         ) -> (Item, BlockSource) {
@@ -147,9 +146,9 @@ public final class ReviewModel {
             }
             return (item, source)
         }
-        let blocks = zip(document.blocks, project.conversion.blockSources).enumerated().map { index, pair in
-            let (block, source) = pair
-            return switch block {
+        let blocks = project.conversion.locatedBlocks.enumerated().map { index, located in
+            let source = located.source
+            return switch located.block {
             case let .heading(level, content): item(.block(index), .heading(level: level), content, source)
             case let .paragraph(content): item(.block(index), .paragraph, content, source)
             case let .figure(figure):
@@ -158,15 +157,12 @@ public final class ReviewModel {
                 }
             }
         }
-        let notes = zip(document.notes, project.conversion.noteSources).map { note, source in
-            item(.note(note.id), .note(label: note.label), note.content, source)
+        let notes = project.conversion.locatedNotes.map { located in
+            let note = located.note
+            return item(.note(note.id), .note(label: note.label), note.content, located.source)
         }
         let ignored = project.ignored.enumerated().map { index, ignored in
-            let content: [Inline] = switch ignored.block {
-            case let .heading(_, content), let .paragraph(content): content
-            case let .figure(figure): figure.caption
-            }
-            return item(.ignored(index), .ignored, content, ignored.source, flagging: false)
+            item(.ignored(index), .ignored, ignored.block.content, ignored.source, flagging: false)
         }
         return blocks + notes + ignored
     }
