@@ -42,6 +42,14 @@ _Avoid_: Text, output
 A unit of document structure: a heading, a paragraph or a figure.
 _Avoid_: Element, section, region
 
+**Block source**:
+Where a block lies: the area of the page it starts on, and the areas of the following pages it runs onto.
+_Avoid_: Region, position, location
+
+**Located block**:
+A block together with its block source and, as recognition produced it, its block style; a block never exists without its block source. A block that a correction merged or split has no block style.
+_Avoid_: Placed block, block entry
+
 **Heading**:
 A block that titles a part of the document, with a level; level 1 starts a chapter.
 _Avoid_: Title, header
@@ -87,6 +95,10 @@ _Avoid_: Citation, anchor
 **Note text**:
 The paragraph that opens with a label and holds a note's content.
 _Avoid_: Note body
+
+**Located note**:
+A note together with the block source of its note text and, as recognition produced it, its block style.
+_Avoid_: Placed note
 
 **Note label**:
 The number printed on a reference and on its note text.
