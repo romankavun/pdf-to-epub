@@ -43,6 +43,10 @@ public final class ProjectModel {
     private var undone: [CorrectionSet] = []
     private let storage: any ProjectPersisting
 
+    /// Called after every change of ``corrections``, undo and redo included,
+    /// so the owner can recount what depends on the corrected document.
+    @ObservationIgnored var onChange: (() -> Void)?
+
     /// Wraps `base` with its `corrections`, saving to `location` through `storage`.
     public init(
         base: Conversion,
@@ -162,6 +166,7 @@ public final class ProjectModel {
         corrections = previous
         recompute()
         persist()
+        onChange?()
     }
 
     /// Brings back the change taken back last by ``undo()``.
@@ -171,6 +176,7 @@ public final class ProjectModel {
         corrections = next
         recompute()
         persist()
+        onChange?()
     }
 
     // MARK: - Questions
@@ -212,6 +218,7 @@ public final class ProjectModel {
         corrections = updated
         recompute()
         persist()
+        onChange?()
     }
 
     private func recompute() {

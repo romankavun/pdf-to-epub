@@ -23,8 +23,11 @@ but not edited yet: what the pipeline produces is what gets saved.
    about a minute while Vision loads its model. *Cancel* returns to the
    metadata form.
 4. **Review the numbers**: chapters, headings, paragraphs, illustrations,
-   notes and whether a cover was found. *Needs attention* appears when note
+   notes and whether a cover was found, for the document with its
+   corrections applied. *Needs attention* appears when note
    references or note texts could not be linked; see [notes](notes.md).
+   Suspicious and misspelled words are counted in the background and
+   counted again after every change in the review, undo and redo included.
 5. **Review…** (⌘R): see [review](review.md).
 6. **Save EPUB…** (⌘S): the save panel suggests `<name>.epub` next to the
    folder or PDF. After saving, *Show in Finder* reveals the file. The document can be
@@ -41,6 +44,15 @@ the rest of the package through the `ConversionPipeline` protocol, so its
 tests run against a fake with no files or Vision involved. `LivePipeline` is
 the real one. The SwiftUI views in `App/` only render the phase and forward
 button presses.
+
+The model also owns the numbers on the summary screen: `summary` counts the
+structure of the corrected document, and `countedSummary` adds suspicious and
+misspelled words, counted off the main actor with the same
+`SuspiciousWordDetector` the review gets from `makeReview()` (ADR 0007). The
+app passes in the detector with the system spell checker. `ProjectModel`
+reports each change of its corrections to the model, which counts again and
+drops a count that a newer change overtook. So the view decides nothing about
+when to count, and the tests check the counts through `ConversionModel`.
 
 The page being recognized (`pageInProgress`) is derived from the count of
 pages done, not reported by the pipeline: pages are recognized one after

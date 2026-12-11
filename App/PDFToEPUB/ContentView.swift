@@ -2,7 +2,6 @@ import AppModel
 import Corrections
 import ImageIO
 import SwiftUI
-import TextReview
 import UniformTypeIdentifiers
 
 /// The main window: one screen per phase of ``ConversionModel``.
@@ -13,11 +12,6 @@ struct ContentView: View {
     @State private var isChoosingFolder = false
     /// The review of the finished conversion, while its screen is open.
     @State private var review: ReviewModel?
-    /// Suspicious words in the corrected document, counted off the main thread;
-    /// `nil` until counted.
-    @State private var counted: ConversionSummary?
-    /// One detector for the summary and the review, so their counts agree.
-    private let detector = SuspiciousWordDetector(spellChecker: SystemSpellChecker())
 
     var body: some View {
         Group {
@@ -30,19 +24,15 @@ struct ContentView: View {
                 ProgressScreen(done: done, total: total, page: nil, isDrawing: true, cancel: model.cancel)
             case let .converting(done, total):
                 ProgressScreen(done: done, total: total, page: model.pageInProgress, cancel: model.cancel)
-            case let .finished(conversion):
+            case .finished:
                 if let review {
                     ReviewScreen(model: review) { self.review = nil }
-                } else {
-                    // The summary counts the document as it will be exported, with
-                    // the corrections applied.
-                    let corrected = model.project?.conversion ?? conversion
+                } else if let summary = model.summary {
                     ResultScreen(
-                        model: model, hooks: hooks, summary: ConversionSummary(corrected), counted: counted,
+                        model: model, hooks: hooks, summary: summary, counted: model.countedSummary,
                         chooseFolder: chooseFolder
                     ) { start in
-                        let opened = model.project.map { ReviewModel(project: $0, detector: detector) }
-                            ?? ReviewModel(conversion: conversion, detector: detector)
+                        guard let opened = model.makeReview() else { return }
                         switch start {
                         case .top:
                             break
@@ -53,13 +43,6 @@ struct ContentView: View {
                             opened.goToNextMisspelling()
                         }
                         review = opened
-                    }
-                    .task(id: model.project?.corrections.corrections.count) {
-                        counted = nil
-                        let detector = detector
-                        counted = await Task.detached {
-                            ConversionSummary(corrected, detector: detector)
-                        }.value
                     }
                 }
             case let .failed(failure):

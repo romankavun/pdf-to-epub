@@ -5,6 +5,7 @@ import Foundation
 import Importing
 import Observation
 import OCR
+import TextReview
 
 /// State behind the app's main window: pick a folder of page images or a PDF, enter
 /// the document's metadata, convert with progress, export the EPUB.
@@ -31,7 +32,14 @@ public final class ConversionModel {
 
     /// The document being worked on, with the user's corrections, once a
     /// conversion has finished or a project was opened; `nil` before that.
-    public private(set) var project: ProjectModel?
+    public private(set) var project: ProjectModel? {
+        didSet { follow(project) }
+    }
+
+    /// ``summary`` with suspicious and misspelled words counted by the
+    /// detector the review uses; `nil` while counting. Counted again after
+    /// every change of the corrections.
+    public internal(set) var countedSummary: ConversionSummary?
     /// Why the project could not be written beside the folder; the document is
     /// still there, but its corrections are kept in memory only.
     public private(set) var projectError: String?
@@ -54,9 +62,15 @@ public final class ConversionModel {
 
     /// The running conversion. Exposed to tests so they can wait for it.
     private(set) var conversionTask: Task<Void, Never>?
+    /// The count behind ``countedSummary``. Exposed to tests so they can
+    /// wait for it.
+    var countingTask: Task<Void, Never>?
 
     private let pipeline: any ConversionPipeline
     let storage: any ProjectPersisting
+    /// Counts words for the summary and flags them in the review, so the
+    /// two numbers agree.
+    let detector: SuspiciousWordDetector
     private var pages: [URL] = []
     /// The PDF being converted; its pages are drawn into ``pages`` when the
     /// conversion starts, and those files belong to the project afterwards.
@@ -64,18 +78,22 @@ public final class ConversionModel {
     private var pdfPageCount = 0
     /// Where the pages of the PDF were drawn, and pages of scans prepared,
     /// until a project takes them over.
-    private var stagingFolder: URL?
+    /// Internal so the staging helpers can live in a file of their own.
+    var stagingFolder: URL?
     /// Identifies the current run, so that progress and results arriving
     /// from a cancelled run are dropped.
     private var run = 0
 
-    /// Creates a model that converts with `pipeline` and saves projects through `storage`.
+    /// Creates a model that converts with `pipeline`, saves projects through
+    /// `storage` and judges words with `detector`.
     public init(
         pipeline: any ConversionPipeline = LivePipeline(),
-        storage: any ProjectPersisting = LiveProjectStorage()
+        storage: any ProjectPersisting = LiveProjectStorage(),
+        detector: SuspiciousWordDetector = SuspiciousWordDetector()
     ) {
         self.pipeline = pipeline
         self.storage = storage
+        self.detector = detector
     }
 
     /// The page the pipeline is working on while converting; `nil` in other
@@ -341,8 +359,12 @@ public final class ConversionModel {
         project = ProjectModel(base: stored, location: location, storage: storage)
         return stored
     }
+}
 
-    private func cancelRun() {
+// MARK: - Runs
+
+private extension ConversionModel {
+    func cancelRun() {
         conversionTask?.cancel()
         conversionTask = nil
         run += 1
@@ -351,50 +373,19 @@ public final class ConversionModel {
     /// Progress callbacks hop to the main actor one by one and may land out
     /// of order or after the run ended, so only forward steps of the
     /// current run are taken.
-    private func report(done: Int, total: Int, run: Int) {
+    func report(done: Int, total: Int, run: Int) {
         guard run == self.run, case let .converting(current, _) = phase, done > current else { return }
         phase = .converting(done: done, total: total)
     }
 
     /// Progress of drawing the pages of a PDF, with the same rules as
     /// ``report(done:total:run:)``.
-    private func report(rendered done: Int, total: Int, run: Int) {
+    func report(rendered done: Int, total: Int, run: Int) {
         guard run == self.run, case let .rendering(current, _) = phase, done > current else { return }
         phase = .rendering(done: done, total: total)
     }
 
-    private func trimmed(_ text: String) -> String {
+    func trimmed(_ text: String) -> String {
         text.trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-}
-
-// MARK: - Staging
-
-private extension ConversionModel {
-    /// The temporary folder for files that become the project's, made once
-    /// per conversion.
-    func makeStagingFolder() throws -> URL {
-        if let stagingFolder {
-            return stagingFolder
-        }
-        let folder = FileManager.default.temporaryDirectory
-            .appendingPathComponent("PDFToEPUB-\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        stagingFolder = folder
-        return folder
-    }
-
-    /// Where scanned pages are prepared: inside the staging folder,
-    /// apart from pages drawn from a PDF, which have the same names.
-    func makePreparedFolder() throws -> URL {
-        let folder = try makeStagingFolder().appendingPathComponent("prepared", isDirectory: true)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        return folder
-    }
-
-    func discardStaging() {
-        guard let stagingFolder else { return }
-        try? FileManager.default.removeItem(at: stagingFolder)
-        self.stagingFolder = nil
     }
 }
