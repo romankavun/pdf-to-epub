@@ -30,8 +30,15 @@ Pipeline in `Packages/ScanCore` (CLI `pagescan`), SwiftUI app in `App/`.
 | Output | EPUB 3 that passes `epubcheck` with no errors. |
 | UI strings | Localizable String Catalog: English base, Ukrainian localization. Add strings with `scripts/add-string.py` (`docs/testing.md`, "Adding a UI string"). |
 
-Everything written here is English: code, comments, docs, commits, conversation.
 Ask the user before adding a dependency, a network call, or an out-of-scope feature.
+
+## Language
+
+- Talk to the user in Ukrainian; keep technical terms in English.
+- Everything written to the repo or issue tracker must be in English: code,
+  comments, commits, PRs, specs, tickets, ADRs, `GLOSSARY.md`, research notes,
+  handoff docs.
+- Use `GLOSSARY.md` terms as-is (in English) even when talking in Ukrainian.
 
 ## Sample sets
 
