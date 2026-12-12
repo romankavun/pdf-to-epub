@@ -9,6 +9,7 @@ import Foundation
 import Importing
 import OCR
 import Preprocessing
+import Quality
 import Styles
 
 func fail(_ message: String) -> Never {
@@ -80,6 +81,8 @@ do {
         + "figures: \(figures), cover: \(document.coverImageID == nil ? "no" : "yes")")
     print("  notes: \(document.notes.count), references without a note: \(conversion.unlinkedReferences), "
         + "notes without a reference: \(conversion.unlinkedNotes)")
+    // Nobody has reviewed this conversion, so it has no ignored words.
+    print(QualitySummary.line(for: QualityReport(of: conversion, ignoring: [])))
     if options.printsStyles {
         let found = StyleGrouping.styles(
             blocks: conversion.locatedBlocks, notes: conversion.locatedNotes, pageFurniture: conversion.pageFurniture

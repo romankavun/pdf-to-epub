@@ -47,7 +47,7 @@ let package = Package(
             name: "pagescan",
             dependencies: [
                 "DocumentModel", "OCR", "Importing", "Preprocessing", "LayoutAnalysis", "Conversion", "EPUBExport",
-                "Styles",
+                "Quality", "Styles",
             ]
         ),
         // Test-only helpers: synthetic page rendering and golden-file comparison.
