@@ -31,7 +31,7 @@ public extension ReviewModel {
     /// is not changed.
     func ignoreWord(inRunAt index: Int, of itemID: ItemID) {
         guard let run = run(at: index, in: itemID), run.reason != nil else { return }
-        changeProject { $0.ignoreWord(run.text) }
+        changeProject(keepsEditor: itemID != editingItemID) { $0.ignoreWord(run.text) }
     }
 
     private func run(at index: Int, in itemID: ItemID) -> Run? {

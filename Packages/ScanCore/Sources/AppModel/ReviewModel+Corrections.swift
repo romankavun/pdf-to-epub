@@ -77,7 +77,7 @@ public extension ReviewModel {
             dismissProposal()
             return
         }
-        changeProject { $0.setType(type, for: anchors) }
+        changeProject(keepsEditor: true) { $0.setType(type, for: anchors) }
     }
 
     /// Applies the proposed type to every candidate.
@@ -89,7 +89,7 @@ public extension ReviewModel {
     /// the proposal.
     func acceptWordProposal() {
         guard case let .word(find, replacement, _) = proposal else { return }
-        changeProject { $0.replaceWord(find, with: replacement) }
+        changeProject(keepsEditor: true) { $0.replaceWord(find, with: replacement) }
     }
 
     /// Drops the pending proposal without applying it.
@@ -201,9 +201,14 @@ extension ReviewModel {
     /// pending proposal and makes the change. The project then tells the
     /// review to rebuild, so the pages are up to date when this returns and a
     /// command can offer its own ``proposal``.
+    ///
+    /// - Parameter keepsEditor: Leaves the editor open with its unsaved text,
+    ///   for a change that is not about the block being edited.
     @discardableResult
-    func changeProject<Outcome>(_ change: (ProjectModel) -> Outcome) -> Outcome {
-        cancelEditing()
+    func changeProject<Outcome>(keepsEditor: Bool = false, _ change: (ProjectModel) -> Outcome) -> Outcome {
+        if !keepsEditor {
+            cancelEditing()
+        }
         proposal = nil
         return change(project)
     }
@@ -212,7 +217,7 @@ extension ReviewModel {
     /// one word that stands elsewhere too, replacing it everywhere is offered
     /// in ``proposal``.
     func setText(_ text: String, of item: Item) {
-        changeProject { $0.setText(text, for: item.anchor) }
+        changeProject(keepsEditor: item.id != editingItemID) { $0.setText(text, for: item.anchor) }
         guard let word = WordReplacement.singleWordChange(from: item.canonicalText, to: text) else { return }
         let count = WordReplacement.occurrences(of: word.old, in: project.conversion)
         if count > 0 {

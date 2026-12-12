@@ -20,15 +20,14 @@ struct ReviewCommandTests {
         model.selectedItem?.runs.firstIndex { $0.reason != nil } ?? -1
     }
 
-    @Test("a change closes the editor and drops the pending proposal, whichever command made it")
-    func everyCommandEndsEditing() {
+    @Test("a command on the selected block closes its editor and drops the pending proposal")
+    func selectedBlockCommands() {
         let commands: [(name: String, run: (ReviewModel) -> Void)] = [
             ("type", { $0.setSelectedType(.ignored) }),
             ("reset", { $0.resetSelectedType() }),
             ("merge", { $0.mergeSelectedWithNext() }),
             ("split", { $0.splitEditing(atDraftOffset: 9) }),
             ("ignore word", { $0.ignoreWord(inRunAt: flaggedRun(of: $0), of: .block(2)) }),
-            ("apply to all", { $0.acceptTypeProposalForAll() }),
             ("undo", { $0.undo() }),
         ]
         for command in commands {
@@ -37,6 +36,34 @@ struct ReviewCommandTests {
             command.run(model)
             #expect(!model.isEditing, "\(command.name)")
             #expect(model.proposal == nil, "\(command.name)")
+        }
+    }
+
+    @Test("a change made elsewhere keeps the unsaved text in the editor")
+    func draftSurvives() {
+        let replacement = ReviewModel.Proposal.word(find: "Журавeль", replacement: "Журавель", occurrences: 2)
+        let commands: [(name: String, run: (ReviewModel, _ flagged: Int) -> Void)] = [
+            ("apply to all", { model, _ in model.acceptTypeProposalForAll() }),
+            ("replace everywhere", { model, _ in
+                model.proposal = replacement
+                model.acceptWordProposal()
+            }),
+            ("ignore word", { $0.ignoreWord(inRunAt: $1, of: .block(2)) }),
+            ("quick fix", { $0.replaceRun(at: $1, in: .block(2), with: "Журавель") }),
+        ]
+        for command in commands {
+            let model = reviewWithProposalAndEditor()
+            let flagged = flaggedRun(of: model)
+            model.select(itemID: .block(4))
+            model.beginEditing()
+            model.draft = "Not saved yet"
+            let corrections = model.project.corrections
+
+            command.run(model, flagged)
+
+            #expect(model.project.corrections != corrections, "\(command.name)")
+            #expect(model.editingItemID == .block(4), "\(command.name)")
+            #expect(model.draft == "Not saved yet", "\(command.name)")
         }
     }
 

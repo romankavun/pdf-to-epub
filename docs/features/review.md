@@ -173,7 +173,9 @@ It takes a `ProjectModel`, which holds the base conversion and the
 corrections, and rebuilds the pages from the corrected document whenever the
 project tells it about a change, keeping the selection on the same block. Every
 command that changes the project goes the same way: it closes the editor, drops
-a pending offer, makes the change, and may then make an offer of its own. A
+a pending offer, makes the change, and may then make an offer of its own. The
+editor stays open with its unsaved text when the change is not about the block
+being edited (an accepted offer, a quick fix or an ignored word elsewhere). A
 command with nothing to act on leaves the editor and the offer as they are (a
 split with nothing on one side of the cursor closes the editor and records
 nothing). The views in `App/` render that state.
