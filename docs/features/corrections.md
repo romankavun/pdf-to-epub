@@ -109,8 +109,15 @@ the logic; `ProjectModel.setType(_:for:)` records the anchors as one step.
   the two, so emphasis in the rest of the block and note references outside
   the change stay as they were.
 - `ProjectModel` (`AppModel`) keeps the base conversion and the set, derives
-  the corrected conversion after every change, keeps the undo history and
-  saves; `ReviewModel` exposes the actions and the proposals to the views.
+  the corrected conversion after every change, keeps the undo history, saves
+  and then tells its listeners. `ReviewModel` exposes the actions and the
+  proposals to the views.
+- Everything shown about a project follows its listeners
+  (`ProjectModel.tell(_:_:)`): the review rebuilds its pages and
+  `ConversionModel` counts the [summary](app-conversion.md) again, so neither
+  depends on who made the change. Listeners are called on the main actor before
+  the change returns. The project holds them weakly: a review that closed, or a
+  window that moved on to another project, is not told any more.
 
 ## Known limits
 

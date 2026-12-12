@@ -19,7 +19,7 @@ public extension ConversionModel {
 extension ConversionModel {
     /// Counts the words of `project` now and after each of its changes.
     func follow(_ project: ProjectModel?) {
-        project?.onChange = { [weak self] in self?.recount() }
+        project?.tell(self) { $0.recount() }
         recount()
     }
 

@@ -199,7 +199,7 @@ public extension ReviewModel {
     }
 
     /// A correction the user just made, offered for more places. It stands
-    /// until accepted, dismissed or replaced by the next one.
+    /// until accepted, dismissed or overtaken by the next change.
     enum Proposal: Sendable, Equatable {
         /// Give these blocks the same type.
         case type(BlockType, candidates: [Candidate])

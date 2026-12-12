@@ -13,8 +13,9 @@ import Styles
 /// a way to step through them, and the user's corrections.
 ///
 /// Every correction goes through the model to the ``ProjectModel``, which
-/// keeps it apart from the recognized text and saves it; the model then
-/// rebuilds the pages from the corrected document.
+/// keeps it apart from the recognized text and saves it. The project tells
+/// the model about every change, whoever made it, and the model then rebuilds
+/// the pages from the corrected document.
 @MainActor
 @Observable
 public final class ReviewModel {
@@ -78,6 +79,7 @@ public final class ReviewModel {
         images = Dictionary(project.base.images.map { ($0.id, $0.data) }) { first, _ in first }
         styleIndex = StyleIndex(base: project.base)
         rebuild()
+        project.tell(self) { $0.rebuild() }
     }
 
     /// A review of a document that is not kept anywhere, for a conversion with
@@ -89,8 +91,9 @@ public final class ReviewModel {
     // MARK: - Building the pages
 
     /// Shows the project's current state, keeping the page and following the
-    /// selected block to where it is now.
-    func rebuild() {
+    /// selected block to where it is now. Only the project asks for it, after
+    /// each change; a command never has to.
+    private func rebuild() {
         let selectedAnchor = selectedItem?.anchor
         let shown = items()
         pages = Self.pages(showing: shown, urls: project.conversion.pageURLs)

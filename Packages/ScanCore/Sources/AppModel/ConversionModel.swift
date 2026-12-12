@@ -32,7 +32,10 @@ public final class ConversionModel {
     /// The document being worked on, with the user's corrections, once a
     /// conversion has finished or a project was opened; `nil` before that.
     public private(set) var project: ProjectModel? {
-        didSet { follow(project) }
+        didSet {
+            oldValue?.stopTelling(self)
+            follow(project)
+        }
     }
 
     /// ``summary`` with suspicious words counted; `nil` while counting.

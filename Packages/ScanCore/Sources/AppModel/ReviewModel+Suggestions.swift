@@ -22,25 +22,15 @@ public extension ReviewModel {
         else { return }
         var runs = item.runs
         runs[index].text = replacement
-        let old = item.canonicalText
         let new = runs.map { $0.style == .noteReference ? "\u{FFFC}" : $0.text }.joined()
-        proposal = nil
-        project.setText(new, for: item.anchor)
-        rebuild()
-        if let change = WordReplacement.singleWordChange(from: old, to: new) {
-            let count = WordReplacement.occurrences(of: change.old, in: project.conversion)
-            if count > 0 {
-                proposal = .word(find: change.old, replacement: change.new, occurrences: count)
-            }
-        }
+        setText(new, of: item)
     }
 
     /// Stops flagging the word in run `index` of `itemID`, in any case and
     /// everywhere in the document, and keeps that in the project. The text is not changed.
     func ignoreWord(inRunAt index: Int, of itemID: ItemID) {
         guard let run = run(at: index, in: itemID), run.reason != nil else { return }
-        project.ignoreWord(run.text)
-        rebuild()
+        changeProject { $0.ignoreWord(run.text) }
     }
 
     private func run(at index: Int, in itemID: ItemID) -> Run? {

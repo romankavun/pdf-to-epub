@@ -43,9 +43,8 @@ public final class ProjectModel {
     private var undone: [CorrectionSet] = []
     private let storage: any ProjectPersisting
 
-    /// Called after every change of ``corrections``, undo and redo included,
-    /// so the owner can recount what depends on the corrected document.
-    @ObservationIgnored var onChange: (() -> Void)?
+    /// Who is told about every change; see ``tell(_:_:)``.
+    @ObservationIgnored var listeners: [ProjectListener] = []
 
     /// Wraps `base` with its `corrections`, saving to `location` through `storage`.
     public init(
@@ -150,6 +149,7 @@ public final class ProjectModel {
         let lowered = word.lowercased()
         guard !ignoredWords.contains(lowered) else { return }
         ignoredWords.insert(lowered)
+        defer { tellListeners() }
         guard let location else { return }
         do {
             try storage.save(ignoredWords: ignoredWords, to: location)
@@ -163,20 +163,14 @@ public final class ProjectModel {
     public func undo() {
         guard let previous = history.popLast() else { return }
         undone.append(corrections)
-        corrections = previous
-        recompute()
-        persist()
-        onChange?()
+        become(previous)
     }
 
     /// Brings back the change taken back last by ``undo()``.
     public func redo() {
         guard let next = undone.popLast() else { return }
         history.append(corrections)
-        corrections = next
-        recompute()
-        persist()
-        onChange?()
+        become(next)
     }
 
     // MARK: - Questions
@@ -215,10 +209,16 @@ public final class ProjectModel {
         guard updated != corrections else { return }
         history.append(corrections)
         undone = []
+        become(updated)
+    }
+
+    /// Takes `updated` as the corrections: every change, undo and redo
+    /// included, ends here, so none can forget to save or to tell.
+    private func become(_ updated: CorrectionSet) {
         corrections = updated
         recompute()
         persist()
-        onChange?()
+        tellListeners()
     }
 
     private func recompute() {

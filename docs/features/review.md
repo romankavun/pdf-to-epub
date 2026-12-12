@@ -170,9 +170,13 @@ holds, for every block, the area it covers on each page it touches
 for *Next Issue*. Items are identified by `ItemID` (`.block(index)`,
 `.note(id)` or `.ignored(index)`), the same on every page they appear on.
 It takes a `ProjectModel`, which holds the base conversion and the
-corrections, and rebuilds the pages from the corrected document after every
-change, keeping the selection on the same block. The views in `App/` render
-that state.
+corrections, and rebuilds the pages from the corrected document whenever the
+project tells it about a change, keeping the selection on the same block. Every
+command that changes the project goes the same way: it closes the editor, drops
+a pending offer, makes the change, and may then make an offer of its own. A
+command with nothing to act on leaves the editor and the offer as they are (a
+split with nothing on one side of the cursor closes the editor and records
+nothing). The views in `App/` render that state.
 
 What looks wrong comes from a `QualityReport` (`Quality` module), a pure
 function of the corrected conversion and the ignored words. It answers, for
