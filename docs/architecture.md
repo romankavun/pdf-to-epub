@@ -68,7 +68,8 @@ making corrections cheap rather than pretending they are not needed.
 - **Persistent project**: work is saved to disk as a project bundle so a long
   document can be reviewed across sessions. User corrections are stored
   separately from OCR output and must survive a re-run of OCR or layout
-  analysis (ADR 0005). An ignored word is one of them (ADR 0014).
+  analysis (ADR 0005). An ignored word is one of them (ADR 0014). What can be
+  undone and redone is saved with them, in the same file (ADR 0015).
 - **One path for changes**: every correction, undo and redo goes through
   `ProjectModel`, which derives the corrected document, saves, and then tells
   any number of listeners. The review and the summary follow it that way and
@@ -86,7 +87,7 @@ Packages/ScanCore/          Swift package, no UI imports
     LayoutAnalysis/         block classification heuristics; located blocks and notes,
                             block anchors and the lookups by place
     EPUBExport/             EPUB 3 writer
-    Corrections/            user corrections applied over a conversion; no UI
+    Corrections/            user corrections applied over a conversion, and their undo history; no UI
     ProjectStore/           project bundle persistence
     Conversion/             pipeline: pages -> located blocks and notes, page furniture;
                             the Document is derived from them

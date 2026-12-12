@@ -15,6 +15,10 @@ over several sessions.
   back.
 - Every correction is written as soon as it is made. There is no save
   button, and quitting loses nothing.
+- What can be undone and redone is saved with the corrections
+  ([ADR 0015](../adr/0015-undo-history-saved-as-differences.md)): after
+  opening the project again, *Undo* goes on from the last correction, however
+  long ago it was made. The number of steps is not limited.
 - Open a project with *Choose Folder…* (⌘O) or by dropping it on the window:
   the app tells a project from a folder of scans. The document opens on the
   summary, with title, author and language restored, ready for *Review…* and
@@ -40,20 +44,27 @@ Name.scanproject/
   images/            one file per figure and the cover
   pages/             page images drawn from a PDF or prepared from scanned pages
                      (absent for a folder of clean pages)
-  corrections.json   the user's decisions, ignored words included
+  corrections.json   the user's decisions, ignored words included, and the steps
+                     that *Undo* and *Redo* go through
 ```
 
-Both JSON files carry `formatVersion`: 4 for `project.json`, 1 for
+Both JSON files carry `formatVersion`: 5 for `project.json`, 2 for
 `corrections.json`. Each block is stored with its place and its
 [style](styles.md) in one entry ([ADR 0012](../adr/0012-located-blocks.md));
-chapters are cut from the blocks when the project opens. Only version 4, the
-first to keep ignored words among the corrections, is
-read. A project of an older version (1 to 3) does not open: the app says it
+chapters are cut from the blocks when the project opens. Only version 5, the
+first to keep the undo history, is
+read. A project of an older version (1 to 4) does not open: the app says it
 is from an earlier version and to open its PDF or folder and choose
 *Start Over*, which converts the document again into a new project (the
 old corrections are not carried over). A newer version than the app knows
 is refused too. Corrections have a file of their
-own because they change after every edit and are small. A project is never
+own because they change after every edit and are small. In it, `history` holds
+the list of `corrections` and, under `undo` and `redo`, the steps: each is
+the difference between the corrections before and after one change, what was
+removed and what was inserted at which place in the list. The corrections and
+their steps are written together in one atomic write. If the file was changed
+by hand so that the steps do not fit the corrections any more, the project
+opens with the corrections and an empty undo history. A project is never
 converted again ([ADR 0011](../adr/0011-no-convert-again.md)), so
 `project.json` is written once.
 The folder is written beside the destination and moved into place, so a
@@ -73,6 +84,5 @@ crash while creating it leaves no half-written project.
   the middle leaves a project that reports itself as damaged.
 - A project cannot be moved to another name from inside the app; moving the
   folder in Finder is fine.
-- Undo and redo history is not saved.
 - One window, one document: opening another project or folder closes the
   current one.

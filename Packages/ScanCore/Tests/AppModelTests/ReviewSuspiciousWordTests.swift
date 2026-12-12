@@ -123,6 +123,6 @@ private struct NoStorage: ProjectPersisting {
         throw CocoaError(.fileNoSuchFile)
     }
 
-    func save(_: CorrectionSet, to _: URL) throws {}
+    func save(_: CorrectionHistory, to _: URL) throws {}
     func discardProject(at _: URL) throws {}
 }

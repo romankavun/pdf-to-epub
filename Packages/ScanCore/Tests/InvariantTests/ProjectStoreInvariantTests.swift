@@ -57,10 +57,16 @@ struct ProjectStoreInvariantTests {
         let generator = DocumentGenerator(text: .wild, layout: .wild, maximumBlocks: 12)
         Property.check("project round trip", cases: 60) { random in
             let conversion = generator.conversion(&random)
-            let corrections = randomCorrections(&random)
+            var history = CorrectionHistory(randomCorrections(&random))
+            for _ in 0 ..< random.int(0 ... 4) {
+                history.record(randomCorrections(&random))
+            }
+            for _ in 0 ..< random.int(0 ... 3) {
+                history.undo()
+            }
             let url = folder.appendingPathComponent("\(UUID().uuidString).scanproject")
             try store.create(conversion, at: url)
-            try store.save(corrections, to: url)
+            try store.save(history, to: url)
 
             let loaded = try store.load(from: url)
             try Property.require(loaded.conversion.document == conversion.document, "the document changed")
@@ -74,7 +80,7 @@ struct ProjectStoreInvariantTests {
                 "unlinked references"
             )
             try Property.requireEqual(loaded.conversion.unlinkedNotes, conversion.unlinkedNotes, "unlinked notes")
-            try Property.requireEqual(loaded.corrections, corrections, "corrections")
+            try Property.requireEqual(loaded.history, history, "corrections and their history")
         }
     }
 

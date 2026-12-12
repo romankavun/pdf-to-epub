@@ -56,7 +56,7 @@ struct ConversionModelProjectTests {
         conversion.pageURLs = threePages
         conversion.metadata.author = "Author"
         conversion.metadata.language = "en"
-        storage.projects[projectURL] = Project(conversion: conversion, corrections: corrections)
+        storage.projects[projectURL] = Project(conversion: conversion, history: CorrectionHistory(corrections))
         let model = ConversionModel(pipeline: pipeline, storage: storage)
 
         model.open(projectURL)
@@ -137,6 +137,42 @@ struct ProjectOnDiskTests {
         second.open(folder: scans)
         #expect(second.existingProject?.standardizedFileURL == location.standardizedFileURL)
     }
+
+    @Test("what was done before closing a project can be undone and redone after opening it again")
+    func undoSurvivesReopening() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let storage = LiveProjectStorage()
+        let created = try storage.createProject(
+            for: projectConversion(), named: "Document", in: root, movingPages: false
+        )
+        func reopened() throws -> ProjectModel {
+            let model = ConversionModel(pipeline: FakePipeline(), storage: storage)
+            model.open(created.location)
+            return try #require(model.project)
+        }
+        let sources = projectConversion().locatedBlocks.map(\.source)
+
+        let first = try reopened()
+        first.setType(.heading(level: 1), for: BlockAnchor(sources[0]))
+        let typed = first.conversion
+        first.merge(BlockAnchor(sources[1]), with: BlockAnchor(sources[2]))
+        let merged = first.conversion
+
+        let second = try reopened()
+        #expect(second.canUndo && !second.canRedo)
+        second.undo()
+        #expect(second.conversion == typed)
+
+        let third = try reopened()
+        #expect(third.conversion == typed)
+        third.redo()
+        #expect(third.conversion == merged && !third.canRedo)
+        third.undo()
+        third.undo()
+        #expect(third.conversion == projectConversion() && !third.canUndo)
+    }
 }
 
 private struct FailingLoadStorage: ProjectPersisting {
@@ -156,6 +192,6 @@ private struct FailingLoadStorage: ProjectPersisting {
         throw failure
     }
 
-    func save(_: CorrectionSet, to _: URL) throws {}
+    func save(_: CorrectionHistory, to _: URL) throws {}
     func discardProject(at _: URL) throws {}
 }

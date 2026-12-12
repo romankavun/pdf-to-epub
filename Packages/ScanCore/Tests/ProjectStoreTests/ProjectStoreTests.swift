@@ -103,7 +103,7 @@ struct ProjectStoreTests {
         try withFolder { folder in
             let url = folder.appendingPathComponent("Document.scanproject")
             try store.create(sampleConversion(), at: url)
-            try store.save(sampleCorrections(), to: url)
+            try store.save(CorrectionHistory(sampleCorrections()), to: url)
             #expect(try store.load(from: url).corrections == sampleCorrections())
         }
     }
@@ -115,10 +115,61 @@ struct ProjectStoreTests {
             try store.create(sampleConversion(), at: url)
             var corrections = sampleCorrections()
             corrections.ignoreWord("бо")
-            try store.save(corrections, to: url)
+            try store.save(CorrectionHistory(corrections), to: url)
             #expect(try store.load(from: url).corrections.ignoredWords == ["бо"])
             let files = try FileManager.default.contentsOfDirectory(atPath: url.path)
             #expect(Set(files) == ["project.json", "corrections.json", "images"])
+        }
+    }
+
+    /// Writes a project whose last of three changes was undone.
+    private func saveHistory(to url: URL) throws -> CorrectionHistory {
+        try store.create(sampleConversion(), at: url)
+        var corrections = sampleCorrections()
+        var history = CorrectionHistory(corrections)
+        corrections.ignoreWord("бо")
+        history.record(corrections)
+        corrections.replaceWord("a", with: "c")
+        history.record(corrections)
+        history.undo()
+        try store.save(history, to: url)
+        return history
+    }
+
+    @Test("what can be undone and redone comes back with the corrections, from the same file")
+    func savesHistory() throws {
+        try withFolder { folder in
+            let url = folder.appendingPathComponent("Document.scanproject")
+            let history = try saveHistory(to: url)
+            let loaded = try store.load(from: url)
+            #expect(loaded.history == history)
+            #expect(loaded.history.canUndo && loaded.history.canRedo)
+            #expect(loaded.corrections == history.current)
+            let files = try FileManager.default.contentsOfDirectory(atPath: url.path)
+            #expect(Set(files) == ["project.json", "corrections.json", "images"])
+        }
+    }
+
+    @Test("a project whose history does not fit its corrections opens with the corrections and no history")
+    func historyThatDoesNotFit() throws {
+        try withFolder { folder in
+            let url = folder.appendingPathComponent("Document.scanproject")
+            let history = try saveHistory(to: url)
+            // The last correction, which the last step added, taken out by hand.
+            let file = url.appendingPathComponent("corrections.json")
+            var json = try #require(
+                JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any]
+            )
+            var stored = try #require(json["history"] as? [String: Any])
+            var corrections = try #require(stored["corrections"] as? [Any])
+            corrections.removeLast()
+            stored["corrections"] = corrections
+            json["history"] = stored
+            try JSONSerialization.data(withJSONObject: json).write(to: file)
+
+            let loaded = try store.load(from: url)
+            #expect(loaded.corrections.corrections == history.current.corrections.dropLast())
+            #expect(!loaded.history.canUndo && !loaded.history.canRedo)
         }
     }
 
@@ -148,7 +199,7 @@ struct ProjectStoreTests {
             try store.create(sampleConversion(), at: url)
             let file = url.appendingPathComponent("project.json")
             let json = try String(contentsOf: file, encoding: .utf8)
-                .replacingOccurrences(of: "\"formatVersion\" : 4", with: "\"formatVersion\" : 99")
+                .replacingOccurrences(of: "\"formatVersion\" : 5", with: "\"formatVersion\" : 99")
             try Data(json.utf8).write(to: file)
             #expect(throws: ProjectStoreError.unsupportedVersion(99)) { try store.load(from: url) }
         }
@@ -165,11 +216,11 @@ struct ProjectStoreTests {
             #expect(loaded.locatedNotes == conversion.locatedNotes)
             #expect(loaded.pageFurniture == conversion.pageFurniture)
             let json = try String(contentsOf: url.appendingPathComponent("project.json"), encoding: .utf8)
-            #expect(json.contains("\"formatVersion\" : 4"))
+            #expect(json.contains("\"formatVersion\" : 5"))
         }
     }
 
-    @Test("a project of format 1, 2 or 3 is refused as unsupported", arguments: [1, 2, 3])
+    @Test("a project of an earlier format is refused as unsupported", arguments: [1, 2, 3, 4])
     func olderFormat(version: Int) throws {
         try withFolder { folder in
             let url = folder.appendingPathComponent("Document.scanproject")
