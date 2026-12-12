@@ -47,7 +47,7 @@ struct ReviewSuspiciousWordTests {
 
     @Test("the summary counts the same words as the review")
     func summary() {
-        #expect(ConversionSummary(countingWordsOf: conversion()).suspiciousWords == 6)
+        #expect(ConversionSummary(countingWordsOf: conversion(), ignoring: []).suspiciousWords == 6)
     }
 
     @Test("a flagged word offers a suggestion and is replaced through a correction, offered for the whole document")

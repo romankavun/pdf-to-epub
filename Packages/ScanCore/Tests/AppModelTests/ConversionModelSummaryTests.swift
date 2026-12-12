@@ -82,6 +82,37 @@ struct ConversionModelSummaryTests {
         #expect(model.countedSummary?.suspiciousWords == 1)
     }
 
+    @Test("an opened project is counted without its ignored words")
+    func countsWithoutIgnoredWords() async {
+        var corrections = CorrectionSet()
+        corrections.replaceWord("Text", with: "Te5t")
+        let url = URL(fileURLWithPath: "/documents/Sample.scanproject")
+        storage.projects[url] = Project(
+            conversion: fakeConversion(), corrections: corrections, ignoredWords: ["te5t"]
+        )
+        let model = ConversionModel(pipeline: pipeline, storage: storage)
+
+        model.open(url)
+        await model.countingTask?.value
+
+        #expect(model.countedSummary?.suspiciousWords == 0)
+    }
+
+    @Test("a word ignored in the review is left out the next time the words are counted")
+    func laterCountLeavesOutIgnoredWord() async throws {
+        let model = await finishedModel()
+        let anchor = try firstBlock(of: model)
+        model.project?.setText("Te5t w0rd.", for: anchor)
+        await model.countingTask?.value
+        #expect(model.countedSummary?.suspiciousWords == 2)
+
+        model.project?.ignoreWord("Te5t")
+        model.project?.setType(.heading(level: 1), for: anchor)
+        await model.countingTask?.value
+
+        #expect(model.countedSummary?.suspiciousWords == 1)
+    }
+
     @Test("opening another document forgets the summary")
     func resetForgetsSummary() async {
         let model = await finishedModel()

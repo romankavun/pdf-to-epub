@@ -28,6 +28,7 @@ but not edited yet: what the pipeline produces is what gets saved.
    references or note texts could not be linked; see [notes](notes.md).
    Suspicious words are counted in the background and counted again after
    every change in the review, undo and redo included.
+   [Ignored words](review.md#quick-fixes) are left out.
 5. **Review…** (⌘R): see [review](review.md).
 6. **Save EPUB…** (⌘S): the save panel suggests `<name>.epub` next to the
    folder or PDF. After saving, *Show in Finder* reveals the file. The document can be
@@ -63,6 +64,9 @@ previous scan on screen until the next one is ready.
 
 ## Known limits
 
+- *Ignore This Word* does not start a new count by itself: the number of
+  suspicious words drops with the next correction or when the project is opened
+  again ([#41](https://github.com/romankavun/pdf-to-epub/issues/41)).
 - Cancelling takes effect in the window at once, but Vision finishes the
   page it is on in the background before the pipeline stops.
 - A finished conversion is saved as a [project](projects.md) beside the

@@ -103,7 +103,7 @@ struct ReviewQualityTests {
 
     @Test("the summary counts suspicious words and pages that may hide text")
     func summary() {
-        let summary = ConversionSummary(countingWordsOf: conversion())
+        let summary = ConversionSummary(countingWordsOf: conversion(), ignoring: [])
 
         #expect(summary.suspiciousWords == 2)
         #expect(summary.pagesThatMayHideText == 1)

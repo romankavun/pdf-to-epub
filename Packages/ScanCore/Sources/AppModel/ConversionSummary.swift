@@ -17,8 +17,8 @@ public struct ConversionSummary: Sendable, Equatable {
     /// Note texts left in the body because nothing refers to them.
     public var unlinkedNotes: Int
     /// Words in the text, captions and notes that look like OCR misreadings
-    /// (mixed alphabets, digits inside words). Zero unless counted (see
-    /// ``init(countingWordsOf:)``).
+    /// (mixed alphabets, digits inside words), without the ignored words. Zero
+    /// unless counted (see ``init(countingWordsOf:ignoring:)``).
     public var suspiciousWords = 0
     /// Pages whose only content is a figure over the text area: their text
     /// was probably taken for a picture and never read.
@@ -44,16 +44,22 @@ public struct ConversionSummary: Sendable, Equatable {
         self.unlinkedNotes = unlinkedNotes
     }
 
-    /// Summarizes `conversion` and counts its suspicious words by the rules the
-    /// review uses. Counting reads every word of the document, so do it off
-    /// the main thread for a long document.
-    public init(countingWordsOf conversion: Conversion) {
-        self.init(conversion)
-        suspiciousWords = QualityReport(of: conversion, ignoring: []).suspiciousWords
+    /// Summarizes `conversion` and counts its suspicious words, except the
+    /// `ignoredWords` (lowercased). Counting reads every word of the document,
+    /// so do it off the main thread for a long document.
+    public init(countingWordsOf conversion: Conversion, ignoring ignoredWords: Set<String>) {
+        let report = QualityReport(of: conversion, ignoring: ignoredWords)
+        self.init(conversion, report: report)
+        suspiciousWords = report.suspiciousWords
     }
 
     /// Summarizes the structure of `conversion`, without counting its words.
     public init(_ conversion: Conversion) {
+        // Ignored words only matter to the word count.
+        self.init(conversion, report: QualityReport(of: conversion, ignoring: []))
+    }
+
+    private init(_ conversion: Conversion, report: QualityReport) {
         let document = conversion.document
         var headings = 0, paragraphs = 0, figures = 0
         for block in document.blocks {
@@ -73,6 +79,6 @@ public struct ConversionSummary: Sendable, Equatable {
             unlinkedReferences: conversion.unlinkedReferences,
             unlinkedNotes: conversion.unlinkedNotes
         )
-        pagesThatMayHideText = QualityReport(of: conversion, ignoring: []).pagesThatMayHaveLostText
+        pagesThatMayHideText = report.pagesThatMayHaveLostText
     }
 }
