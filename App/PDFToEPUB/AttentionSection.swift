@@ -20,13 +20,6 @@ struct AttentionSection: View {
                             .help("Pages taken whole for an illustration. Opens the review at the first issue.")
                     }
                 }
-                if let counted, counted.misrecognizedBlocks > 0 {
-                    LabeledContent("Blocks with text probably misrecognized") {
-                        Button(counted.misrecognizedBlocks.formatted()) { review(.issue) }
-                            .buttonStyle(.link)
-                            .help("Too many of their words are unknown. Opens the review at the first issue.")
-                    }
-                }
                 if let counted, counted.suspiciousWords > 0 {
                     LabeledContent("Suspicious words") {
                         Button(counted.suspiciousWords.formatted()) { review(.issue) }
@@ -42,6 +35,6 @@ struct AttentionSection: View {
 
     private var isNeeded: Bool {
         summary.unlinkedReferences > 0 || summary.unlinkedNotes > 0 || summary.pagesThatMayHideText > 0
-            || (counted?.suspiciousWords ?? 0) > 0 || (counted?.misrecognizedBlocks ?? 0) > 0
+            || (counted?.suspiciousWords ?? 0) > 0
     }
 }

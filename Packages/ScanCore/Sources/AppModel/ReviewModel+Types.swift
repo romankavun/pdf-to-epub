@@ -68,8 +68,8 @@ public extension ReviewModel {
 
     /// The look of a block's frame.
     enum Outline: Sendable, Equatable {
-        /// The block as a whole is in doubt: its text was probably
-        /// misrecognized, or it is a figure that may hide a page of text.
+        /// The block as a whole is in doubt: it is a figure that may hide a
+        /// page of text.
         case unreliable
         case flagged
         case note
@@ -97,10 +97,6 @@ public extension ReviewModel {
         public var issueCount: Int
         /// The number of words in ``runs`` that the dictionary does not know.
         public var misspellingCount = 0
-        /// The words of the document's language that the spelling rule judged
-        /// in ``runs``, and how many it did not know; empty for an ignored
-        /// block and without a dictionary.
-        public var spelling = SuspiciousWordDetector.SpellingTally()
         /// Whether the block is a figure that is all there is on its page,
         /// over the text area and without a caption: the page's text was
         /// probably taken for a picture and never read.
@@ -126,24 +122,16 @@ public extension ReviewModel {
             textType != nil || kind.isNote
         }
 
-        /// Whether so many words are unknown that the whole text was
-        /// probably misrecognized (see
-        /// ``SuspiciousWordDetector/SpellingTally/isProbablyMisrecognized``).
-        public var isProbablyMisrecognized: Bool {
-            spelling.isProbablyMisrecognized
-        }
-
         /// Whether the block is a stop of ``ReviewModel/goToNextIssue()``:
-        /// it has OCR-suspect words, its text was probably misrecognized, or
-        /// it may hide text.
+        /// it has OCR-suspect words or may hide text.
         public var isIssue: Bool {
-            issueCount > 0 || isProbablyMisrecognized || mayHideText
+            issueCount > 0 || mayHideText
         }
 
         /// How the block's frame is told apart from others: doubt about the
         /// whole block wins, then flagged words.
         public var outline: Outline {
-            if isProbablyMisrecognized || mayHideText {
+            if mayHideText {
                 .unreliable
             } else if issueCount > 0 {
                 .flagged

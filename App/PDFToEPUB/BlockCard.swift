@@ -39,13 +39,6 @@ struct BlockCard: View {
                         .foregroundStyle(.blue)
                 }
             }
-            if item.isProbablyMisrecognized {
-                Label("Text probably misrecognized", systemImage: "exclamationmark.octagon.fill")
-                    .font(.caption)
-                    .foregroundStyle(.red)
-                    .help(misrecognizedHelp)
-                    .accessibilityIdentifier("misrecognizedWarning")
-            }
             if item.mayHideText {
                 Label("Page may contain text that was not recognized", systemImage: "text.page.slash")
                     .font(.caption)
@@ -105,11 +98,6 @@ struct BlockCard: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("blockCard")
         .onHover { isHovered = $0 }
-    }
-
-    private var misrecognizedHelp: LocalizedStringKey {
-        let spelling = item.spelling
-        return "\(spelling.misspelled) of \(spelling.checked) words are unknown. Compare with the scan."
     }
 
     private var isEditing: Bool {

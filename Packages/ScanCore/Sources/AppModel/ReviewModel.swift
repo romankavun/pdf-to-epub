@@ -122,7 +122,6 @@ public final class ReviewModel {
     /// with its runs and where it lies. An item's box is the one on the page
     /// it starts on.
     private func items() -> [(item: Item, source: BlockSource)] {
-        let language = SpellLanguage(languageCode: project.conversion.metadata.language)
         let lostText = LostText.figures(in: project.conversion)
         let labels = Dictionary(project.base.notes.map { ($0.id, $0.label) }) { first, _ in first }
         func item(
@@ -141,9 +140,6 @@ public final class ReviewModel {
                 id: id, kind: kind, anchor: BlockAnchor(source), runs: runs, box: source.box, issueCount: issues
             )
             item.misspellingCount = runs.count { $0.reason == .misspelled }
-            if flagging {
-                item.spelling = detector.spellingTally(of: content, in: language, ignoring: ignoredWords)
-            }
             return (item, source)
         }
         let blocks = project.conversion.locatedBlocks.enumerated().map { index, located in

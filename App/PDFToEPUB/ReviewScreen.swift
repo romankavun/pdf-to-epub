@@ -104,7 +104,7 @@ struct ReviewScreen: View {
                 // same on every page.
                 Text("Issues: \(model.issueCountOnPage) on this page, \(model.flaggedItemCount) in the document")
                     .monospacedDigit()
-                    .help("Suspicious words, text probably misrecognized and pages that may have lost text.")
+                    .help("Suspicious words and pages that may have lost text.")
                     .accessibilityIdentifier("issueCounter")
             }
             Button("Previous Issue", systemImage: "chevron.up", action: model.goToPreviousIssue)

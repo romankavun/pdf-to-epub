@@ -2,7 +2,6 @@ import Conversion
 import CoreGraphics
 import DocumentModel
 import LayoutAnalysis
-import TextReview
 
 /// Pages that probably lost their text to a figure: on a badly scanned page
 /// picture detection can take the whole page for an illustration, and its
@@ -60,23 +59,6 @@ enum LostText {
         let maxX = percentile(boxes.map(\.maxX), 0.95), maxY = percentile(boxes.map(\.maxY), 0.95)
         guard maxX > minX, maxY > minY else { return CGRect(x: 0, y: 0, width: 1, height: 1) }
         return CGRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY)
-    }
-}
-
-extension SuspiciousWordDetector {
-    /// The spelling tally of a block's text, summed over its pieces of text
-    /// as the review splits them into runs; note references are not words.
-    func spellingTally(
-        of content: [Inline], in language: SpellLanguage?, ignoring ignoredWords: Set<String>
-    ) -> SpellingTally {
-        content.reduce(SpellingTally()) { tally, inline in
-            switch inline {
-            case let .text(text), let .emphasis(text), let .strong(text):
-                tally + spellingTally(of: text, in: language, ignoring: ignoredWords)
-            case .noteReference:
-                tally
-            }
-        }
     }
 }
 

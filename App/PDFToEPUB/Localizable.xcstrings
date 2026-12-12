@@ -92,22 +92,6 @@
         }
       }
     },
-    "%lld of %lld words are unknown. Compare with the scan." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld of %2$lld words are unknown. Compare with the scan."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld з %2$lld слів невідомі словнику. Порівняйте зі сканом."
-          }
-        }
-      }
-    },
     "%lld similar blocks look like this one. Make them heading %lld too?" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -260,16 +244,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Змінено блоків: %lld. Лишилися як є: %lld (ви вже дали їм тип, об’єднали чи розділили їх)."
-          }
-        }
-      }
-    },
-    "Blocks with text probably misrecognized" : {
-      "localizations" : {
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Блоки з імовірно хибно розпізнаним текстом"
           }
         }
       }
@@ -1787,12 +1761,12 @@
         }
       }
     },
-    "Suspicious words, text probably misrecognized and pages that may have lost text." : {
+    "Suspicious words and pages that may have lost text." : {
       "localizations" : {
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Підозрілі слова, імовірно хибно розпізнаний текст і сторінки, на яких міг загубитися текст."
+            "value" : "Підозрілі слова і сторінки, на яких міг загубитися текст."
           }
         }
       }
@@ -1806,16 +1780,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сторінку цілком прийнято за ілюстрацію: текст на ній, якщо він є, втрачено. Порівняйте зі сканом."
-          }
-        }
-      }
-    },
-    "Text probably misrecognized" : {
-      "localizations" : {
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Текст, імовірно, розпізнано хибно"
           }
         }
       }
@@ -1953,16 +1917,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Назва"
-          }
-        }
-      }
-    },
-    "Too many of their words are unknown. Opens the review at the first issue." : {
-      "localizations" : {
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Забагато їхніх слів невідомі словнику. Відкриває перегляд на першій проблемі."
           }
         }
       }
