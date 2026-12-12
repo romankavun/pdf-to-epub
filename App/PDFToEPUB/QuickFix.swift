@@ -1,8 +1,8 @@
 import AppModel
 import SwiftUI
 
-/// The suggestions for one flagged word, shown in a row inside the block's
-/// card: buttons that replace the word, a way to ignore it, and a way to
+/// The suggestion for one flagged word, shown in a row inside the block's
+/// card: a button that replaces the word, a way to ignore it, and a way to
 /// edit the whole text instead. A row, not a popover, because `Text` gives
 /// no rectangle for a clicked word to anchor a popover to.
 struct QuickFix: View {
@@ -14,23 +14,21 @@ struct QuickFix: View {
     var close: () -> Void
 
     var body: some View {
-        let suggestions = model.suggestions(forRunAt: runIndex, in: itemID)
         HStack(spacing: 8) {
             Text("“\(word)”")
                 .bold()
                 .lineLimit(1)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
-                    if suggestions.isEmpty {
-                        Text("No suggestions")
-                            .foregroundStyle(.secondary)
-                    }
-                    ForEach(suggestions, id: \.self) { suggestion in
+                    if let suggestion = model.suggestion(forRunAt: runIndex, in: itemID) {
                         Button(suggestion) {
                             close()
                             model.replaceRun(at: runIndex, in: itemID, with: suggestion)
                         }
                         .buttonStyle(.bordered)
+                    } else {
+                        Text("No suggestions")
+                            .foregroundStyle(.secondary)
                     }
                     Button("Ignore This Word", systemImage: "eye.slash") {
                         close()

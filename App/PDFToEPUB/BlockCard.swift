@@ -33,11 +33,6 @@ struct BlockCard: View {
                         .font(.caption)
                         .foregroundStyle(.orange)
                 }
-                if model.showsSpelling, item.misspellingCount > 0 {
-                    Label("\(item.misspellingCount)", systemImage: "textformat.abc.dottedunderline")
-                        .font(.caption)
-                        .foregroundStyle(.blue)
-                }
             }
             if item.mayHideText {
                 Label("Page may contain text that was not recognized", systemImage: "text.page.slash")
@@ -234,15 +229,9 @@ struct BlockCard: View {
                 part.baselineOffset = 5
                 part.foregroundColor = .accentColor
             }
-            if run.reason?.isOCRSuspect == true {
+            if run.reason != nil {
                 part.backgroundColor = .orange.opacity(0.45)
                 part.underlineStyle = .single
-            } else if run.reason != nil, model.showsSpelling {
-                // Spelling is a hint, not a defect: only an underline.
-                part.underlineStyle = .patternDot.union(.single)
-                part.underlineColor = .systemBlue
-            }
-            if run.reason?.isOCRSuspect == true || (run.reason != nil && model.showsSpelling) {
                 // A click on a flagged word opens its quick fixes.
                 part.link = URL(string: "fix://\(index)")
             }

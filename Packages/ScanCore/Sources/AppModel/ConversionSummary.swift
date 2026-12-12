@@ -17,12 +17,9 @@ public struct ConversionSummary: Sendable, Equatable {
     /// Note texts left in the body because nothing refers to them.
     public var unlinkedNotes: Int
     /// Words in the text, captions and notes that look like OCR misreadings
-    /// (mixed alphabets, digits inside words). Zero unless counted with a
-    /// detector (see ``init(_:detector:)``).
+    /// (mixed alphabets, digits inside words). Zero unless counted (see
+    /// ``init(countingWordsOf:)``).
     public var suspiciousWords = 0
-    /// Words the spell checker does not know: a noisier signal, kept apart
-    /// from ``suspiciousWords``.
-    public var misspelledWords = 0
     /// Pages whose only content is a figure over the text area: their text
     /// was probably taken for a picture and never read.
     public var pagesThatMayHideText = 0
@@ -47,11 +44,10 @@ public struct ConversionSummary: Sendable, Equatable {
         self.unlinkedNotes = unlinkedNotes
     }
 
-    /// Summarizes `conversion` and counts its suspicious words with
-    /// `detector`, the same one the review uses, so the two numbers agree.
-    /// Counting asks the spell checker about every word of the document, so do
-    /// it off the main thread for a long document.
-    public init(_ conversion: Conversion, detector: SuspiciousWordDetector) {
+    /// Summarizes `conversion` and counts its suspicious words by the rules the
+    /// review uses. Counting reads every word of the document, so do it off
+    /// the main thread for a long document.
+    public init(countingWordsOf conversion: Conversion) {
         self.init(conversion)
         let document = conversion.document
         let texts = (document.notes.map(\.content) + document.blocks.map(\.content)).flatMap { content in
@@ -62,10 +58,11 @@ public struct ConversionSummary: Sendable, Equatable {
                 }
             }
         }
+        let detector = SuspiciousWordDetector()
         suspiciousWords = texts.reduce(0) { $0 + detector.suspiciousWordCount(in: $1) }
-        misspelledWords = texts.reduce(0) { $0 + detector.misspelledWordCount(in: $1) }
     }
 
+    /// Summarizes the structure of `conversion`, without counting its words.
     public init(_ conversion: Conversion) {
         let document = conversion.document
         var headings = 0, paragraphs = 0, figures = 0

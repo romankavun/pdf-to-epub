@@ -1,5 +1,4 @@
 import Conversion
-import TextReview
 
 /// What the finished document is made of, counted again after every change
 /// of its corrections, and the review that edits it.
@@ -13,7 +12,7 @@ public extension ConversionModel {
 
     /// A review of the open project; `nil` while there is none.
     func makeReview() -> ReviewModel? {
-        project.map { ReviewModel(project: $0, detector: detector) }
+        project.map { ReviewModel(project: $0) }
     }
 }
 
@@ -24,9 +23,8 @@ extension ConversionModel {
         recount()
     }
 
-    /// Counts the corrected document off the main actor, which asks the
-    /// spell checker about every word. A count overtaken by a newer change
-    /// is dropped.
+    /// Counts the words of the corrected document off the main actor. A count
+    /// overtaken by a newer change is dropped.
     private func recount() {
         countingTask?.cancel()
         countedSummary = nil
@@ -34,9 +32,8 @@ extension ConversionModel {
             countingTask = nil
             return
         }
-        let detector = detector
         countingTask = Task { [weak self] in
-            let counted = await Task.detached { ConversionSummary(conversion, detector: detector) }.value
+            let counted = await Task.detached { ConversionSummary(countingWordsOf: conversion) }.value
             guard !Task.isCancelled else { return }
             self?.countedSummary = counted
         }

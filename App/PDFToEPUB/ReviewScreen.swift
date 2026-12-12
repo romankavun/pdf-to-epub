@@ -83,7 +83,7 @@ struct ReviewScreen: View {
                 .labelStyle(.iconOnly)
                 .keyboardShortcut("z", modifiers: [.command, .shift])
                 .disabled(!model.canRedo || model.isEditing)
-            // Issues and spelling act on the block list, which a style's blocks replace.
+            // Issues act on the block list, which a style's blocks replace.
             if !model.isShowingStyle {
                 issueNavigation
             }
@@ -113,26 +113,6 @@ struct ReviewScreen: View {
             Button("Next Issue", systemImage: "chevron.down", action: model.goToNextIssue)
                 .accessibilityIdentifier("nextIssueButton")
                 .keyboardShortcut("g")
-        }
-        Divider().frame(height: 16)
-        Toggle("Spelling", isOn: $model.showsSpelling)
-            .toggleStyle(.button)
-            .help("Mark words the dictionary does not know. Noisy: names and rare words are marked too.")
-        if model.showsSpelling {
-            if let position = model.misspellingPosition {
-                Text("Misspelling \(position) of \(model.misspelledItemCount)")
-                    .monospacedDigit()
-            } else {
-                Text("Misspelled words: \(model.misspellingCount)")
-            }
-            Button("Previous Misspelling", systemImage: "chevron.up", action: model.goToPreviousMisspelling)
-                .labelStyle(.iconOnly)
-                .keyboardShortcut("g", modifiers: [.command, .shift, .option])
-                .disabled(model.misspelledItemCount == 0)
-            Button("Next Misspelling", systemImage: "chevron.down", action: model.goToNextMisspelling)
-                .labelStyle(.iconOnly)
-                .keyboardShortcut("g", modifiers: [.command, .option])
-                .disabled(model.misspelledItemCount == 0)
         }
     }
 }

@@ -38,9 +38,6 @@ struct ContentView: View {
                             break
                         case .issue:
                             opened.goToNextIssue()
-                        case .misspelledWord:
-                            opened.showsSpelling = true
-                            opened.goToNextMisspelling()
                         }
                         review = opened
                     }
@@ -181,7 +178,7 @@ private struct PagePreview: View {
 /// Where the review opens: at the first page, or at the first block with a
 /// problem the summary counts.
 enum ReviewStart {
-    case top, issue, misspelledWord
+    case top, issue
 }
 
 /// What the conversion produced, and saving it as an EPUB.
@@ -189,7 +186,7 @@ private struct ResultScreen: View {
     var model: ConversionModel
     var hooks: UITestHooks
     var summary: ConversionSummary
-    /// The summary with suspicious and misspelled words counted; `nil` until counted.
+    /// The summary with suspicious words counted; `nil` until counted.
     var counted: ConversionSummary?
     var chooseFolder: () -> Void
     var review: (ReviewStart) -> Void
@@ -207,16 +204,6 @@ private struct ResultScreen: View {
                 }
             }
             AttentionSection(summary: summary, counted: counted, review: review)
-            if let counted, counted.misspelledWords > 0 {
-                // Apart from "Needs attention": spelling is noisy and comes second.
-                Section("For a second pass") {
-                    LabeledContent("Words the dictionary does not know") {
-                        Button(counted.misspelledWords.formatted()) { review(.misspelledWord) }
-                            .buttonStyle(.link)
-                            .help("Opens the review at the first one.")
-                    }
-                }
-            }
             projectSection
         }
         .formStyle(.grouped)

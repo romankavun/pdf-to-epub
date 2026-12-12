@@ -659,16 +659,6 @@
         }
       }
     },
-    "For a second pass" : {
-      "localizations" : {
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Для другого проходу"
-          }
-        }
-      }
-    },
     "full width" : {
       "localizations" : {
         "uk" : {
@@ -942,42 +932,12 @@
         }
       }
     },
-    "Mark words the dictionary does not know. Noisy: names and rare words are marked too." : {
-      "localizations" : {
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Позначати слова, яких немає у словнику. Багато шуму: імена й рідкісні слова теж позначаються."
-          }
-        }
-      }
-    },
     "Merge with Next" : {
       "localizations" : {
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Об’єднати з наступним"
-          }
-        }
-      }
-    },
-    "Misspelled words: %lld" : {
-      "localizations" : {
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Слів з помилками правопису: %lld"
-          }
-        }
-      }
-    },
-    "Misspelling %lld of %lld" : {
-      "localizations" : {
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Помилка правопису %lld з %lld"
           }
         }
       }
@@ -1000,16 +960,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Наступна проблема"
-          }
-        }
-      }
-    },
-    "Next Misspelling" : {
-      "localizations" : {
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Наступна помилка правопису"
           }
         }
       }
@@ -1357,16 +1307,6 @@
         }
       }
     },
-    "Previous Misspelling" : {
-      "localizations" : {
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Попередня помилка правопису"
-          }
-        }
-      }
-    },
     "Previous Page" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1681,16 +1621,6 @@
         }
       }
     },
-    "Spelling" : {
-      "localizations" : {
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Орфографія"
-          }
-        }
-      }
-    },
     "Split at Cursor" : {
       "localizations" : {
         "uk" : {
@@ -1981,16 +1911,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Неочікувана помилка: %@"
-          }
-        }
-      }
-    },
-    "Words the dictionary does not know" : {
-      "localizations" : {
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Слова, яких немає у словнику"
           }
         }
       }

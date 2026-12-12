@@ -93,10 +93,8 @@ public extension ReviewModel {
         /// The area the block covers on this page, normalized, origin at the
         /// top-left corner.
         public var box: CGRect
-        /// The number of OCR-suspect words in ``runs``.
+        /// The number of suspicious words in ``runs``.
         public var issueCount: Int
-        /// The number of words in ``runs`` that the dictionary does not know.
-        public var misspellingCount = 0
         /// Whether the block is a figure that is all there is on its page,
         /// over the text area and without a caption: the page's text was
         /// probably taken for a picture and never read.
@@ -123,7 +121,7 @@ public extension ReviewModel {
         }
 
         /// Whether the block is a stop of ``ReviewModel/goToNextIssue()``:
-        /// it has OCR-suspect words or may hide text.
+        /// it has suspicious words or may hide text.
         public var isIssue: Bool {
             issueCount > 0 || mayHideText
         }

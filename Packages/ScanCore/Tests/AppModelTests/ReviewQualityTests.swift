@@ -7,7 +7,6 @@ import Foundation
 import LayoutAnalysis
 import Testing
 import TestSupport
-import TextReview
 
 private func box(_ x: Double, _ y: Double, _ width: Double, _ height: Double) -> CGRect {
     CGRect(x: x, y: y, width: width, height: height)
@@ -104,14 +103,17 @@ struct ReviewQualityTests {
 
     @Test("the summary counts suspicious words and pages that may hide text")
     func summary() {
-        let summary = ConversionSummary(conversion(), detector: SuspiciousWordDetector())
+        let summary = ConversionSummary(countingWordsOf: conversion())
 
         #expect(summary.suspiciousWords == 2)
         #expect(summary.pagesThatMayHideText == 1)
     }
 
-    @Test("the lost-text check needs no detector")
-    func summaryWithoutDetector() {
-        #expect(ConversionSummary(conversion()).pagesThatMayHideText == 1)
+    @Test("the lost-text check needs no word count")
+    func summaryWithoutWords() {
+        let summary = ConversionSummary(conversion())
+
+        #expect(summary.suspiciousWords == 0)
+        #expect(summary.pagesThatMayHideText == 1)
     }
 }

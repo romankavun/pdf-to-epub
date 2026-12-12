@@ -36,9 +36,8 @@ public final class ConversionModel {
         didSet { follow(project) }
     }
 
-    /// ``summary`` with suspicious and misspelled words counted by the
-    /// detector the review uses; `nil` while counting. Counted again after
-    /// every change of the corrections.
+    /// ``summary`` with suspicious words counted; `nil` while counting.
+    /// Counted again after every change of the corrections.
     public internal(set) var countedSummary: ConversionSummary?
     /// Why the project could not be written beside the folder; the document is
     /// still there, but its corrections are kept in memory only.
@@ -68,9 +67,6 @@ public final class ConversionModel {
 
     private let pipeline: any ConversionPipeline
     let storage: any ProjectPersisting
-    /// Counts words for the summary and flags them in the review, so the
-    /// two numbers agree.
-    let detector: SuspiciousWordDetector
     private var pages: [URL] = []
     /// The PDF being converted; its pages are drawn into ``pages`` when the
     /// conversion starts, and those files belong to the project afterwards.
@@ -84,16 +80,14 @@ public final class ConversionModel {
     /// from a cancelled run are dropped.
     private var run = 0
 
-    /// Creates a model that converts with `pipeline`, saves projects through
-    /// `storage` and judges words with `detector`.
+    /// Creates a model that converts with `pipeline` and saves projects
+    /// through `storage`.
     public init(
         pipeline: any ConversionPipeline = LivePipeline(),
-        storage: any ProjectPersisting = LiveProjectStorage(),
-        detector: SuspiciousWordDetector = SuspiciousWordDetector()
+        storage: any ProjectPersisting = LiveProjectStorage()
     ) {
         self.pipeline = pipeline
         self.storage = storage
-        self.detector = detector
     }
 
     /// The page the pipeline is working on while converting; `nil` in other

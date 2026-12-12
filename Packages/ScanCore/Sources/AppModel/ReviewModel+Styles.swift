@@ -100,8 +100,8 @@ public extension ReviewModel {
         return styles[selectedStyleID]
     }
 
-    /// Whether a style's blocks replace the page's block list. The issue and
-    /// spelling controls, which act on the block list, are hidden meanwhile.
+    /// Whether a style's blocks replace the page's block list. The issue
+    /// controls, which act on the block list, are hidden meanwhile.
     var isShowingStyle: Bool {
         selectedStyle != nil
     }
