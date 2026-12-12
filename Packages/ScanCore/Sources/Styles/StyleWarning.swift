@@ -17,9 +17,6 @@ public enum StyleWarning: Sendable, Equatable, Hashable {
     /// text column stop mid-sentence: probably lines of a paragraph that were
     /// not joined.
     case unjoinedLines(count: Int)
-    /// This many blocks of the style, most of them, are text probably
-    /// misrecognized.
-    case mostlyMisrecognized(count: Int)
     /// Page furniture whose lines are long or vary from page to page:
     /// probably body text removed by mistake.
     case furnitureLooksLikeText
@@ -38,8 +35,6 @@ public enum StyleWarning: Sendable, Equatable, Hashable {
     /// paragraphs, 3 to 11%. The width alone does not tell them apart, as a
     /// short line of dialogue can be measured across the full column.
     public static let unjoinedLineShare = 0.25
-    /// At least this many blocks must be misrecognized to mark their style.
-    public static let misrecognizedMinimum = 3
     /// Page furniture this wide, as the median share of the text column, is
     /// long: running headers and page numbers are short.
     public static let longFurnitureWidth = 0.6
@@ -56,40 +51,22 @@ public enum StyleWarning: Sendable, Equatable, Hashable {
     ///     grouped from, for the text and measurements of each line.
     ///   - blocks: The document's recognized blocks, for the text of
     ///     one-line paragraphs; without them that rule is off.
-    ///   - misrecognized: The blocks and note texts whose text was probably
-    ///     misrecognized. Judging that needs a dictionary, which the caller
-    ///     has; without one, pass none and the rule is off.
-    public init?(
-        for style: Style, pageFurniture: [PageFurniture], blocks: [Block] = [], misrecognized: Set<StyleMember> = []
-    ) {
-        let misread = style.members.count { misrecognized.contains($0) }
-        if misread >= Self.misrecognizedMinimum, misread * 2 > style.members.count {
-            self = .mostlyMisrecognized(count: misread)
-            return
-        }
-        guard let warning = Self.lookWarning(for: style, pageFurniture: pageFurniture, blocks: blocks)
-        else { return nil }
-        self = warning
-    }
-
-    /// The warnings judged by measurements and the shape of the text.
-    private static func lookWarning(
-        for style: Style, pageFurniture: [PageFurniture], blocks: [Block]
-    ) -> StyleWarning? {
+    public init?(for style: Style, pageFurniture: [PageFurniture], blocks: [Block] = []) {
         switch style.type {
         case .heading:
-            guard style.typical.zone != .body, style.pages.count >= edgeHeadingPages else { return nil }
-            return .headingAtPageEdge(pages: style.pages.count)
+            guard style.typical.zone != .body, style.pages.count >= Self.edgeHeadingPages else { return nil }
+            self = .headingAtPageEdge(pages: style.pages.count)
         case .paragraph:
             guard style.rule == .paragraph, style.typical.lineCount == 1,
                   style.typical.width >= StyleGrouping.fullWidth
             else { return nil }
             let open = style.members.count { member in
                 guard case let .block(index) = member, blocks.indices.contains(index) else { return false }
-                return !endsSentence(blocks[index])
+                return !Self.endsSentence(blocks[index])
             }
-            let isCommon = Double(open) > unjoinedLineShare * Double(style.members.count)
-            return open >= unjoinedLineMinimum && isCommon ? .unjoinedLines(count: open) : nil
+            let isCommon = Double(open) > Self.unjoinedLineShare * Double(style.members.count)
+            guard open >= Self.unjoinedLineMinimum, isCommon else { return nil }
+            self = .unjoinedLines(count: open)
         case .pageFurniture:
             let lines = style.members.compactMap { member -> PageFurniture? in
                 guard case let .pageFurniture(index) = member, pageFurniture.indices.contains(index) else {
@@ -97,7 +74,8 @@ public enum StyleWarning: Sendable, Equatable, Hashable {
                 }
                 return pageFurniture[index]
             }
-            return !lines.isEmpty && (isLong(lines) || varies(lines)) ? .furnitureLooksLikeText : nil
+            guard !lines.isEmpty, Self.isLong(lines) || Self.varies(lines) else { return nil }
+            self = .furnitureLooksLikeText
         case .figure, .note:
             return nil
         }

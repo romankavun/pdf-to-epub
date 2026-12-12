@@ -86,7 +86,7 @@ public final class ReviewModel {
         self.project = project
         self.detector = detector
         images = Dictionary(project.base.images.map { ($0.id, $0.data) }) { first, _ in first }
-        styleIndex = StyleIndex(base: project.base, detector: detector)
+        styleIndex = StyleIndex(base: project.base)
         rebuild()
     }
 

@@ -57,7 +57,5 @@ struct StyleReportTests {
             "  Page furniture · repeats at the page edge: 1 block, page 5 (height 1.00, margin, top, 1 line)",
             "    probably wrong: long lines or text that varies from page to page, body text removed?",
         ])
-        let misread = StyleReport.lines(for: [lines], warnings: [1: .mostlyMisrecognized(count: 4)])
-        #expect(misread.last == "    probably wrong: 4 blocks are text probably misrecognized")
     }
 }

@@ -1008,16 +1008,6 @@
         }
       }
     },
-    "Most of its blocks (%lld) are text probably misrecognized." : {
-      "localizations" : {
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Більшість його блоків (%lld) — імовірно, хибно розпізнаний текст."
-          }
-        }
-      }
-    },
     "Needs attention" : {
       "extractionState" : "stale",
       "localizations" : {

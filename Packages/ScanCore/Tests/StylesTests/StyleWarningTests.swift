@@ -133,43 +133,6 @@ struct StyleWarningTests {
         #expect(StyleWarning.endsSentence(.paragraph([.text("A note."), .noteReference("n1")])))
     }
 
-    // MARK: - Text probably misrecognized
-
-    @Test("a style whose blocks are mostly text probably misrecognized is marked")
-    func mostlyMisrecognized() {
-        let look = BlockStyle(rule: .paragraph, ink: 1, alignment: .indented, lineCount: 5)
-        let found = style(.paragraph, rule: .paragraph, count: 5, typical: look)
-        let misread: Set<StyleMember> = [.block(0), .block(2), .block(4)]
-        #expect(StyleWarning(for: found, pageFurniture: [], misrecognized: misread) == .mostlyMisrecognized(
-            count: 3
-        ))
-    }
-
-    @Test("half of the blocks or fewer is not most of them")
-    func halfMisrecognized() {
-        let look = BlockStyle(rule: .paragraph, ink: 1, alignment: .indented, lineCount: 5)
-        let found = style(.paragraph, rule: .paragraph, count: 6, typical: look)
-        let misread: Set<StyleMember> = [.block(0), .block(2), .block(4)]
-        #expect(StyleWarning(for: found, pageFurniture: [], misrecognized: misread) == nil)
-    }
-
-    @Test("one or two misread blocks are left to the block list")
-    func fewMisrecognized() {
-        let look = BlockStyle(rule: .paragraph, ink: 1, alignment: .indented, lineCount: 5)
-        let count = StyleWarning.misrecognizedMinimum - 1
-        let found = style(.paragraph, rule: .paragraph, count: count, typical: look)
-        let misread = Set(found.members)
-        #expect(StyleWarning(for: found, pageFurniture: [], misrecognized: misread) == nil)
-    }
-
-    @Test("misread members of other styles do not count")
-    func otherMembers() {
-        let look = BlockStyle(rule: .paragraph, ink: 1, alignment: .indented, lineCount: 5)
-        let found = style(.paragraph, rule: .paragraph, count: 3, typical: look)
-        let misread: Set<StyleMember> = [.block(7), .block(8), .block(9), .note(0)]
-        #expect(StyleWarning(for: found, pageFurniture: [], misrecognized: misread) == nil)
-    }
-
     // MARK: - Page furniture that looks like text
 
     @Test("page furniture with long lines is probably body text removed by mistake")

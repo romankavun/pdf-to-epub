@@ -134,8 +134,7 @@ public extension ReviewModel {
     }
 
     /// Why `style` is probably wrong, or `nil` when it looks as expected.
-    /// Judged from what recognition decided, like the styles themselves;
-    /// text probably misrecognized is judged with the review's dictionary.
+    /// Judged from what recognition decided, like the styles themselves.
     func warning(of style: Styles.Style) -> StyleWarning? {
         styleIndex.warnings[style.id]
     }

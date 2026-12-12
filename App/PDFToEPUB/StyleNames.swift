@@ -152,8 +152,6 @@ extension StyleWarning {
                 // swiftlint:disable:next line_length
                 localized: "Full-width one-line paragraphs that stop mid-sentence (\(count)): probably lines of a paragraph that were not joined."
             )
-        case let .mostlyMisrecognized(count):
-            String(localized: "Most of its blocks (\(count)) are text probably misrecognized.")
         case .furnitureLooksLikeText:
             String(
                 localized: "Its lines are long or vary from page to page: probably body text removed as page furniture."
