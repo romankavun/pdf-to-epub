@@ -178,6 +178,24 @@ struct ReviewStylesTests {
         #expect(model.correctedCount(of: paragraphs) == 0)
     }
 
+    @Test("while a style is shown, undo and redo leave the page and the selection")
+    func undoWhileStyleIsShown() throws {
+        let model = review()
+        model.select(itemID: .block(15))
+        model.setSelectedType(.ignored)
+        try model.selectStyle(style(.paragraph, in: model).id)
+        model.goToPage(4)
+        model.undo()
+        #expect(model.pageIndex == 4 && model.selectedItemID == nil)
+        model.redo()
+        #expect(model.pageIndex == 4 && model.selectedItemID == nil)
+        #expect(model.isShowingStyle)
+
+        model.selectStyle(nil)
+        model.undo()
+        #expect(model.selectedItemID == .block(15))
+    }
+
     @Test("an edited text and a merge count as corrections of the blocks they touch")
     func editsAndMerges() throws {
         let model = review()

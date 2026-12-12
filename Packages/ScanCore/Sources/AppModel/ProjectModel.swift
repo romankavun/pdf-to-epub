@@ -151,18 +151,24 @@ public final class ProjectModel {
     }
 
     /// Takes back the last change, whether it was made now or before the
-    /// project was opened.
-    public func undo() {
-        guard canUndo else { return }
-        history.undo()
+    /// project was opened. Returns the corrections that changed by it; none
+    /// when there is nothing to take back.
+    @discardableResult
+    public func undo() -> [Correction] {
+        guard canUndo else { return [] }
+        let changed = history.undo()
         followHistory()
+        return changed
     }
 
-    /// Brings back the change taken back last by ``undo()``.
-    public func redo() {
-        guard canRedo else { return }
-        history.redo()
+    /// Brings back the change taken back last by ``undo()``. Returns the
+    /// corrections that changed by it; none when there is nothing to bring back.
+    @discardableResult
+    public func redo() -> [Correction] {
+        guard canRedo else { return [] }
+        let changed = history.redo()
         followHistory()
+        return changed
     }
 
     // MARK: - Questions

@@ -27,7 +27,7 @@ Click a block (on the scan or in the list); buttons appear under its card.
 - **Undo** (⌘Z, toolbar) takes back the last correction, one step at a time,
   and **Redo** (⇧⌘Z) brings it back. The steps are saved in the
   [project](projects.md), so a correction can be undone after the project was
-  closed. Giving a block the type you already gave it is not a step.
+  closed; both [go to the block that changed](review.md#undo-and-redo). Giving a block the type you already gave it is not a step.
 
 ### Merging and splitting blocks
 

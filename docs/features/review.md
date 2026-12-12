@@ -37,13 +37,30 @@ levelled, because that is the image the blocks were found on; see
   across pages, wrapping around at the ends. A block on two pages is one
   stop, shown on the page it starts on.
 - **Corrections**: select a block to change its type, edit its text or
-  ignore it, and use *Undo* (⌘Z) and *Redo* (⇧⌘Z; a new correction drops what could be redone; both are off while a text is being edited); the bar below offers the same change for
+  ignore it, and use *Undo* (⌘Z) and *Redo* (⇧⌘Z; a new correction drops what could be redone; both are off while a text is being edited), which [go to what changed](#undo-and-redo); the bar below offers the same change for
   similar blocks. See [corrections](corrections.md).
 - **Styles** (⌃⌘S) shows the styles sidebar: every style the document was
   recognized with. See [below](#the-styles-sidebar).
 - **Back to Summary** (Esc) returns to the numbers and *Save EPUB…*.
 
 Linked note references appear as the note's label, raised and coloured.
+
+## Undo and redo
+
+The steps are saved with the [project](projects.md), so *Undo* may take back
+a change made long ago on another page. Both commands therefore select the block
+or note that changed and show its page, and the list scrolls to it:
+
+- When several blocks changed in one step, one that starts on the page being
+  viewed is selected and the page stays (the selected block, if it is one of
+  them, else the topmost). When none does, it is the first in the document.
+- A block that has a part on the page being viewed is selected there, as
+  everywhere in the review.
+- A block that a merge took in is found as the merged block, a split block as
+  its first part, and an ignored block as its greyed card.
+- The page and the selection stay for a change to the whole document (*Replace
+  Everywhere*, *Ignore This Word*), for a block that cannot be found, and
+  while a style's blocks replace the block list.
 
 ## The styles sidebar
 
@@ -95,7 +112,7 @@ longer open at all: [projects](projects.md)).
   stays in the list and counts its blocks as corrected; see
   [corrections](corrections.md#changing-a-whole-style).
 - While a style is shown, the issue controls are hidden: they act on the
-  block list. Undo and redo stay.
+  block list. Undo and redo stay, and do not move the page.
 
 `ReviewModel` (`AppModel`) groups the base conversion's block styles with
 `StyleGrouping` once, when the review opens, and keeps the sidebar's state:
@@ -178,7 +195,9 @@ editor stays open with its unsaved text when the change is not about the block
 being edited (an accepted offer, a quick fix or an ignored word elsewhere). A
 command with nothing to act on leaves the editor and the offer as they are (a
 split with nothing on one side of the cursor closes the editor and records
-nothing). The views in `App/` render that state.
+nothing). *Undo* and *Redo* get from the project the corrections that differ
+and find their blocks with the lookups by place of
+[ADR 0012](../adr/0012-located-blocks.md). The views in `App/` render that state.
 
 What looks wrong comes from a `QualityReport` (`Quality` module), a pure
 function of the corrected conversion and the ignored words. It answers, for

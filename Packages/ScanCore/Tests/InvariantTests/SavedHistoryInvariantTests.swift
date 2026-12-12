@@ -89,6 +89,48 @@ struct SavedHistoryInvariantTests {
         }
     }
 
+    @Test("undo and redo select a block for every step, and stay for one about the whole document")
+    func everyStepIsFound() {
+        Property.check("undone steps are found", cases: 200) { random in
+            let review = ReviewModel(project: ProjectModel(base: generator.conversion(&random)))
+            let person = Person(review: review, vocabulary: generator)
+            for _ in 0 ..< random.int(1 ... 16) {
+                person.make(random.pick(Change.allCases), &random)
+            }
+            while review.canUndo {
+                try requireFound(review, "undo", &random) { $0.undo() }
+            }
+            while review.canRedo {
+                try requireFound(review, "redo", &random) { $0.redo() }
+            }
+        }
+    }
+
+    /// Takes a `step` from a random page with nothing selected.
+    private func requireFound(
+        _ review: ReviewModel, _ name: String, _ random: inout SeededGenerator, _ step: (ReviewModel) -> Void
+    ) throws {
+        let page = random.int(0 ... review.pages.count - 1)
+        review.goToPage(page)
+        let before = review.project.corrections.corrections
+        step(review)
+        let changed = review.project.corrections.corrections.difference(from: before)
+        let isAboutBlocks = changed.contains { change in
+            switch change {
+            case .insert(_, .replaceWord, _), .insert(_, .ignoreWord, _),
+                 .remove(_, .replaceWord, _), .remove(_, .ignoreWord, _): false
+            default: true
+            }
+        }
+        if isAboutBlocks {
+            try Property.require(review.selectedItem != nil, "\(name) found no block for \(changed)")
+        } else {
+            try Property.require(
+                review.pageIndex == page && review.selectedItemID == nil, "\(name) moved for \(changed)"
+            )
+        }
+    }
+
     /// Makes the same random change in both projects.
     private func change(
         _ twins: Twins, _ moment: String, _ random: inout SeededGenerator, _ coverage: inout Coverage
