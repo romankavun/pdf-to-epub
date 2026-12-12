@@ -16,6 +16,9 @@ public struct DocumentGenerator: Sendable {
         /// A small Ukrainian and English vocabulary, so that words repeat
         /// and word replacement and similar-block search find something.
         case tidy
+        /// The tidy vocabulary with some words misread the way OCR does, so
+        /// that the document has suspicious words, in more than one case.
+        case misread
         /// Adds the characters that break naive code: markup, quotes,
         /// emoji, combining marks, newlines, controls, right-to-left text.
         case wild
@@ -33,11 +36,17 @@ public struct DocumentGenerator: Sendable {
     public var layout: Layout
     /// The most blocks in a document.
     public var maximumBlocks: Int
+    /// Whether, in a tidy layout, a figure without a caption fills a page of
+    /// its own, as a page whose text was taken for a picture does.
+    public var hasFullPageFigures: Bool
 
-    public init(text: TextStyle = .tidy, layout: Layout = .tidy, maximumBlocks: Int = 14) {
+    public init(
+        text: TextStyle = .tidy, layout: Layout = .tidy, maximumBlocks: Int = 14, hasFullPageFigures: Bool = false
+    ) {
         self.text = text
         self.layout = layout
         self.maximumBlocks = maximumBlocks
+        self.hasFullPageFigures = hasFullPageFigures
     }
 
     // MARK: - Text
@@ -46,6 +55,8 @@ public struct DocumentGenerator: Sendable {
         "Журавель", "мов", "їжак", "ґанок", "Київ", "ліс", "дорога", "слово", "документ", "вітер", "Коваленко",
         "the", "document", "road", "naïve", "light", "and", "Chapter", "river", "world", "він", "вона",
     ]
+    /// Latin letters in Cyrillic words, and digits for letters.
+    private static let misreadWords = ["Журавeль", "журавeль", "сл0во", "Сл0во", "w0rld", "дорoга", "r1ver"]
     private static let punctuation = [".", ",", ";", ":", "!", "?", "…", "—", "»", "“", "’"]
     private static let wildFragments = [
         "<b>", "&amp;", "a & b", "\"quoted\"", "it's", "😀", "👨‍👩‍👧", "e\u{301}", "é", "שלום", "مرحبا", "日本語",
@@ -61,6 +72,8 @@ public struct DocumentGenerator: Sendable {
             }
             if text == .wild, generator.chance(0.25) {
                 result += generator.pick(Self.wildFragments)
+            } else if text == .misread, generator.chance(0.15) {
+                result += generator.pick(Self.misreadWords)
             } else {
                 result += generator.pick(Self.words)
             }
@@ -240,6 +253,12 @@ public struct DocumentGenerator: Sendable {
         var top = 0.05
         var sources: [BlockSource] = []
         for block in blocks {
+            if hasFullPageFigures, case let .figure(figure) = block, figure.caption.isEmpty {
+                page += top > 0.05 ? 1 : 0
+                sources.append(BlockSource(page: page, box: CGRect(x: 0.05, y: 0.05, width: 0.9, height: 0.8)))
+                top = 1 // The next block starts a page.
+                continue
+            }
             let isHeading = if case .heading = block {
                 true
             } else {
