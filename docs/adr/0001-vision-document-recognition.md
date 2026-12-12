@@ -84,5 +84,6 @@ the document, illustrations with captions, a cover and a contents page.
 
 As of 2026-11-13: decisions 1, 2, 4 and 6 are built. Of decision 3, the
 mixed-script and digit-between-letters rules are built
-([review](../features/review.md)); the spell checker is not. Decision 5 is
+([review](../features/review.md)); the spell checker is not (built later,
+then removed: [ADR 0013](0013-no-spell-checker.md)). Decision 5 is
 open: headings are found by height only. Decision 7 is unchanged.

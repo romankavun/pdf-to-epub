@@ -15,10 +15,10 @@ private func box(_ x: Double, _ y: Double, _ width: Double, _ height: Double) ->
 /// Text in the middle of each scan, as on a scanned page with wide margins:
 /// the text area is x 0.3 to 0.7, y 0.3 to about 0.65.
 ///
-/// - page 0: a heading and a paragraph with an OCR suspect;
+/// - page 0: a heading and a paragraph with a suspicious word;
 /// - page 1: a clean paragraph;
 /// - page 2: nothing but an uncaptioned figure over the text area;
-/// - page 3: a paragraph with an OCR suspect, and a captioned figure;
+/// - page 3: a paragraph with a suspicious word, and a captioned figure;
 /// - page 4: nothing but a small uncaptioned figure.
 private func conversion() -> Conversion {
     let blocks: [Block] = [

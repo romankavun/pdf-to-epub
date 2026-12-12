@@ -1,6 +1,6 @@
 # ADR 0007: The spell checker sits behind a protocol; the system adapter lives in the app
 
-- Status: accepted
+- Status: superseded by [ADR 0013](0013-no-spell-checker.md)
 - Date: 2026-11-14
 
 ## Context

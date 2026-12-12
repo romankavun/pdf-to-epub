@@ -3,7 +3,8 @@
 - Status: built: slices 1-4 (#33-#36, see [styles](../features/styles.md),
   [review](../features/review.md#the-styles-sidebar) and
   [corrections](../features/corrections.md#changing-a-whole-style)); *Later*
-  not built
+  not built. The spelling controls and the mark for *text probably
+  misrecognized* were removed later ([ADR 0013](../adr/0013-no-spell-checker.md))
 - Date: 2026-11-19, revised 2026-11-22 (read-only overview in the review),
   revised 2026-11-23 (implementation plan, examples, page furniture, editing
   by style back in as slice 4 after [ADR 0011](../adr/0011-no-convert-again.md))

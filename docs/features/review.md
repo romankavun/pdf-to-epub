@@ -26,18 +26,13 @@ levelled, because that is the image the blocks were found on; see
   nothing refers to stays an ordinary paragraph in the document, and in review.)
 - **Suspicious words** are highlighted in the text, and a block that has
   any is outlined in orange with a count on its card.
-- **Text probably misrecognized**: a block whose words are largely unknown
-  to the dictionary is outlined in red and says so on its card; the tooltip
-  gives the numbers ("9 of 31 words are unknown"). See
-  [below](#text-probably-misrecognized).
 - **Page may contain text that was not recognized**: a page whose only
   content is an uncaptioned figure over the text area is flagged on the
   figure's card, outlined in red. See [below](#pages-that-may-have-lost-their-text).
-- **Issues** are all three: blocks with suspicious words, misrecognized
-  blocks and figures that may hide a page of text. The toolbar shows how many
-  start on the page being viewed and how many there are in the document
-  ("Issues: 1 on this page, 51 in the document"), or "Issue 2 of 51" while one is
-  selected.
+- **Issues** are both: blocks with suspicious words and figures that may
+  hide a page of text. The toolbar shows how many start on the page being
+  viewed and how many there are in the document ("Issues: 1 on this page, 51
+  in the document"), or "Issue 2 of 51" while one is selected.
 - **Next Issue** (⌘G) and **Previous Issue** (⇧⌘G) jump between issues,
   across pages, wrapping around at the ends. A block on two pages is one
   stop, shown on the page it starts on.
@@ -99,8 +94,8 @@ longer open at all: [projects](projects.md)).
   blocks you already gave a type, and blocks merged or split. The style
   stays in the list and counts its blocks as corrected; see
   [corrections](corrections.md#changing-a-whole-style).
-- While a style is shown, the issue and spelling controls are hidden: they
-  act on the block list. Undo and redo stay.
+- While a style is shown, the issue controls are hidden: they act on the
+  block list. Undo and redo stay.
 
 `ReviewModel` (`AppModel`) groups the base conversion's block styles with
 `StyleGrouping` once, when the review opens, and keeps the sidebar's state:
@@ -110,9 +105,9 @@ The views only draw it.
 
 ## Quick fixes
 
-A flagged word is a link: clicking it opens a row of suggestions inside the block's card (a popover
+A flagged word is a link: clicking it opens a row with a suggestion inside the block's card (a popover
 could not point at the clicked word), and
-choosing one replaces the word as an ordinary text correction (undoable; if
+choosing it replaces the word as an ordinary text correction (undoable; if
 the same word stands elsewhere, replacing it everywhere is offered). *Edit
 Text…* in the row opens the whole block for editing, and *Ignore This Word*
 stops flagging that word (in any case) everywhere in the document. Ignored words
@@ -121,10 +116,8 @@ corrections: they are not undone and survive closing the app and converting agai
 
 - For a mixed-script word the suggestion swaps look-alike letters for the
   word's own alphabet ("Журавeль" with a Latin "o" becomes "Журавель"); for a
-  digit it offers the letter it resembles ("сл0во" becomes "слово"). These
-  need no dictionary.
-- For a misspelling the suggestions come from the system spell checker.
-- Misspelled words are clickable only while *Spelling* is on.
+  digit it offers the letter it resembles ("сл0во" becomes "слово").
+- A digit that resembles no letter ("сл7во") has no suggestion.
 
 A click anywhere on a block's card selects it. Text can be selected with the
 mouse once the block is selected; a hovered card is lightly highlighted.
@@ -132,74 +125,22 @@ mouse once the block is selected; a hovered card is lightly highlighted.
 ## What counts as suspicious
 
 `SuspiciousWordDetector` (`TextReview` module) flags a word by two rules
-that need no dictionary and a third that uses the system spell checker:
+that look at its characters only:
 
 | Rule | Example | Typical cause |
 |---|---|---|
 | Latin and Cyrillic letters in one word | "Журавeль" with a Latin "o" | a look-alike letter from the wrong alphabet |
 | A digit with letters on both sides | "сл0во" | a letter read as a digit |
 
-| Not in the dictionary | "докмент", "wrod" | a letter lost or misread, with only plausible letters |
-
 Digits at the edge of a word ("2nd", "3D", "1990-х") are left alone.
 
-The first two rules point to an OCR misreading and have priority: they are
-the **suspicious words**. The spelling rule is kept apart, because it is far
-noisier (names, dialect, archaic words):
+Suspicious words are highlighted in orange, outlined, counted in the toolbar
+and visited by *Next Issue*; the summary lists them under *Needs attention*,
+and clicking the number opens the review at the first one.
 
-- Suspicious words are highlighted in orange, outlined, counted in the
-  toolbar and visited by *Next Issue*; the summary lists them under *Needs
-  attention*, and clicking the number opens the review at the first one.
-- Misspelled words are off by default. The *Spelling* toggle in the toolbar
-  marks them with a blue dotted underline and enables their own counter and
-  *Next / Previous Misspelling* (⌥⌘G, ⇧⌥⌘G). They never change the issue
-  count or the issue navigation. The summary shows their number in a
-  separate *For a second pass* section; clicking the number turns *Spelling*
-  on and opens the review at the first one.
-
-The spelling rule picks the language per word by its script (Cyrillic is
-checked as Ukrainian, Latin as English), so Ukrainian text with English
-fragments works. It skips words of one or two letters, all-capital words,
-and a capitalized word that does not begin a sentence (taken for a name).
-See ADR 0007.
-
-## Text probably misrecognized
-
-On a poor scan OCR returns near-words ("thc", "rcady") throughout a block.
-Each is only a misspelling, which the review keeps off by default, and
-none is an OCR suspect, so word rules alone left such a document looking clean:
-on a garbled scanned page the toolbar used to read "Suspicious words: 1" on
-every page (the one OCR suspect in the whole document, while about a fifth of
-all words were unknown to the dictionary).
-
-The block rule counts, per block or note text, the words the spelling rule
-judges (the same skips: short words, names, acronyms, words with digits) and
-how many of them the dictionary does not know
-(`SuspiciousWordDetector.SpellingTally`, `TextReview`). A block is
-**probably misrecognized** when at least **8** words were judged and
-**more than 20 %** of them are unknown. Only words in the document's own
-language (`DocumentMetadata.language`: `en` or `uk`) are counted: a Ukrainian
-document's German or English fragments are unknown by nature, not misread. A
-word the user ignored counts as known. The rule needs a dictionary; without
-one it never fires.
-
-The threshold comes from measurements with the system dictionaries
-(blocks with at least 8 judged words):
-
-| Sample | Blocks | Median unknown share | Blocks above 20 % |
-|---|---|---|---|
-| Garbled English scanned document (23 pages) | 69 | 0.23 | 40 (58 %) |
-| Clean English pages | 32 | 0.03 | 0 |
-| Ukrainian clean-page document, mostly modern prose | 744 | 0.03 | 4 (0.5 %) after the language filter |
-| Ukrainian clean-page document with dialect quotes and Russian references | 956 | 0.04 | 100 (7 %) after the language filter |
-
-20 % catches most of the garbled blocks and none of the clean English ones;
-a lower threshold adds many Ukrainian false alarms, a higher one loses half
-the garbled blocks. The minimum of 8 words keeps short headings, where one
-name is already a quarter of the words, out of it.
-
-The summary lists *Blocks with text probably misrecognized* under *Needs
-attention*; the number opens the review at the first issue.
+There is no spell checker, so a misreading made of plausible letters
+("докмент", "thc") is not flagged; why is in
+[ADR 0013](../adr/0013-no-spell-checker.md).
 
 ## Pages that may have lost their text
 
@@ -239,18 +180,12 @@ that state.
 - A block on two pages shows its whole text on both cards: where the page
   break falls inside the text is not recorded. A suspicious word in the
   second part is reached through the block's stop on its first page.
-- The spelling rule trusts the system dictionaries: dialect, archaic or
-  invented words are flagged and a misread name is not. *Ignore This Word*
-  helps with the noise. The rule is off for a language with no installed dictionary.
+- A word or a whole block misread into near-words, as on a poor scan, is not
+  flagged: compare such a document with its scans by eye.
 - *References without a note* and *Notes without a reference* on the summary
   are numbers only: layout analysis does not record where they are, so they
   cannot open the review at the problem yet.
 - False positives are expected for formulas and codes ("H2O").
-- The misrecognized-text rule flags blocks in another language written in
-  the document's own script (Russian quotes in a Ukrainian document), dialect and
-  archaic text: the dictionary cannot tell them from misreadings. Ignoring
-  the words brings the block under the threshold. A garbled block with fewer
-  than 8 judged words is not flagged.
 - A full-page illustration without a caption is reported as a page that may
   have lost its text, and so is a scanned cover the converter did not take
   for the cover.

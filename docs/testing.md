@@ -181,10 +181,7 @@ the scan overlay in `PageScan`; look at them with `scripts/render-views.sh`, bel
 editor (`TextSelection` in `BlockCard`), the file panels, and the position of
 the quick-fix row (a known defect, `docs/backlog.md`). The sheet that picks
 which similar blocks to change (`CandidateSheet`) has no UI test either: it
-needs similar blocks, which the synthetic pages do not reliably give. The
-*Text probably misrecognized* warning has no UI test: it needs garbled
-recognition, which clean synthetic pages do not give; its rule and
-navigation are unit tested in `ReviewQualityTests`.
+needs similar blocks, which the synthetic pages do not reliably give.
 
 ## What covers the views
 
