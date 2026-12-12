@@ -5,7 +5,6 @@ import Foundation
 import Importing
 import Observation
 import OCR
-import TextReview
 
 /// State behind the app's main window: pick a folder of page images or a PDF, enter
 /// the document's metadata, convert with progress, export the EPUB.

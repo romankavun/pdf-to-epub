@@ -1,5 +1,5 @@
+@testable import Quality
 import Testing
-import TextReview
 
 private typealias Segment = SuspiciousWordDetector.Segment
 
@@ -57,9 +57,12 @@ struct SuspiciousWordDetectorTests {
         #expect(detector.segments(of: text) == [Segment(text: text)])
     }
 
-    @Test("counts the suspicious words of a text")
-    func count() {
-        #expect(detector.suspiciousWordCount(in: "Журавeль, сл0во і слово") == 2)
+    @Test("an ignored word stays in the text around it, in any case")
+    func ignored() {
+        #expect(detector.segments(of: "Сл0во і сл0во, w0rd", ignoring: ["сл0во"]) == [
+            Segment(text: "Сл0во і сл0во, "),
+            Segment(text: "w0rd", reason: .digitInsideWord),
+        ])
     }
 
     @Test("a look-alike letter from the wrong alphabet is turned into the word's own")

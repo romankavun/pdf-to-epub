@@ -60,3 +60,9 @@ custom_rules:
     included: 'Packages/ScanCore/Sources/Styles/'
     message: "Styles depends only on DocumentModel and LayoutAnalysis, so the app and pagescan share it."
     severity: error
+  quality_depends_on_the_conversion:
+    name: "Quality import"
+    regex: '^\s*(@preconcurrency\s+)?import\s+(?!(DocumentModel|LayoutAnalysis|Conversion|Foundation|CoreGraphics)\b)\w+'
+    included: 'Packages/ScanCore/Sources/Quality/'
+    message: "Quality depends only on DocumentModel, LayoutAnalysis and Conversion, so the app and pagescan share it."
+    severity: error

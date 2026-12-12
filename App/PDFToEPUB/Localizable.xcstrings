@@ -248,6 +248,16 @@
         }
       }
     },
+    "Blocks with issues: %lld on this page, %lld in the document" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Блоків із проблемами: %1$lld на цій сторінці, %2$lld у документі"
+          }
+        }
+      }
+    },
     "Blocks: %lld · corrected: %lld" : {
       "localizations" : {
         "uk" : {
@@ -841,22 +851,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Проблема %1$lld із %2$lld"
-          }
-        }
-      }
-    },
-    "Issues: %lld on this page, %lld in the document" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Issues: %1$lld on this page, %2$lld in the document"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Проблем: %1$lld на цій сторінці, %2$lld у книзі"
           }
         }
       }

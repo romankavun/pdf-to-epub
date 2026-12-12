@@ -1,15 +1,14 @@
 import Corrections
 import DocumentModel
 import Foundation
-import TextReview
 
 /// Quick fixes for flagged words.
 public extension ReviewModel {
     /// The correction to offer for the flagged word in run `index` of the
     /// item `itemID`; `nil` when there is none or the run is not flagged.
     func suggestion(forRunAt index: Int, in itemID: ItemID) -> String? {
-        guard let run = run(at: index, in: itemID), let reason = run.reason else { return nil }
-        return SuspiciousWordDetector().suggestion(for: run.text, reason: reason)
+        guard let run = run(at: index, in: itemID) else { return nil }
+        return run.reason?.suggestion(for: run.text)
     }
 
     /// Replaces the flagged word in run `index` of `itemID` with

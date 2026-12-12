@@ -5,7 +5,7 @@ import DocumentModel
 import Foundation
 import LayoutAnalysis
 import Observation
-import TextReview
+import Quality
 
 public extension ReviewModel {
     /// How a run of text is set.
@@ -22,9 +22,9 @@ public extension ReviewModel {
         public var text: String
         public var style: Style
         /// Why the run, a single word, looks misread; `nil` for ordinary text.
-        public var reason: SuspiciousWordDetector.Reason?
+        public var reason: QualityReport.Reason?
 
-        public init(text: String, style: Style = .plain, reason: SuspiciousWordDetector.Reason? = nil) {
+        public init(text: String, style: Style = .plain, reason: QualityReport.Reason? = nil) {
             self.text = text
             self.style = style
             self.reason = reason

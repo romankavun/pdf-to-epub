@@ -4,35 +4,21 @@
 ///
 /// A flagged word is a suggestion to look, not a verdict: "H2O" is flagged
 /// too.
-public struct SuspiciousWordDetector: Sendable {
-    /// Why a word was flagged.
-    public enum Reason: Sendable, Equatable {
-        /// Latin and Cyrillic letters in one word: a look-alike letter from
-        /// the wrong alphabet ("Журавeль" with a Latin "o").
-        case mixedScript
-        /// A digit with letters on both sides: a letter read as a digit
-        /// ("сл0во").
-        case digitInsideWord
-    }
+struct SuspiciousWordDetector {
+    typealias Reason = QualityReport.Reason
 
     /// A stretch of text that is either one suspicious word or everything
     /// between two of them.
-    public struct Segment: Sendable, Equatable {
-        public var text: String
+    struct Segment: Equatable {
+        var text: String
         /// `nil` for text with nothing to flag.
-        public var reason: Reason?
-
-        public init(text: String, reason: Reason? = nil) {
-            self.text = text
-            self.reason = reason
-        }
+        var reason: Reason?
     }
 
-    public init() {}
-
-    /// Splits `text` so that every suspicious word is a segment of its own.
-    /// The segments joined together give `text` back.
-    public func segments(of text: String) -> [Segment] {
+    /// Splits `text` so that every suspicious word is a segment of its own,
+    /// except the `ignoredWords` (lowercased), which stay in the text around
+    /// them. The segments joined together give `text` back.
+    func segments(of text: String, ignoring ignoredWords: Set<String> = []) -> [Segment] {
         var segments: [Segment] = []
         var plain = ""
         var wordStart: String.Index?
@@ -40,7 +26,7 @@ public struct SuspiciousWordDetector: Sendable {
             guard let start = wordStart else { return }
             wordStart = nil
             let word = text[start ..< end]
-            guard let reason = reason(for: word) else {
+            guard let reason = reason(for: word), !ignoredWords.contains(word.lowercased()) else {
                 plain += word
                 return
             }
@@ -70,11 +56,6 @@ public struct SuspiciousWordDetector: Sendable {
         return segments
     }
 
-    /// The number of suspicious words in `text`.
-    public func suspiciousWordCount(in text: String) -> Int {
-        segments(of: text).count { $0.reason != nil }
-    }
-
     /// Letters that look the same in both alphabets, as (Latin, Cyrillic).
     private static let lookAlikes: [(Character, Character)] = [
         ("a", "а"), ("c", "с"), ("e", "е"), ("i", "і"), ("o", "о"), ("p", "р"), ("x", "х"), ("y", "у"),
@@ -87,7 +68,7 @@ public struct SuspiciousWordDetector: Sendable {
     /// The correction to offer for a flagged `word`: the look-alike character
     /// swapped for the one the rest of the word uses (a Latin "o" in a Cyrillic
     /// word, a "0" for "о"); `nil` when no look-alike is known.
-    public func suggestion(for word: String, reason: Reason) -> String? {
+    func suggestion(for word: String, reason: Reason) -> String? {
         let cyrillic = word.unicodeScalars.count { (0x400 ... 0x52F).contains($0.value) }
         let latin = word.unicodeScalars.count { $0.properties.isAlphabetic && $0.value < 0x250 }
         // The script with more letters is taken for the word's own; a tie

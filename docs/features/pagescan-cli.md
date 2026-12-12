@@ -28,7 +28,11 @@ a page takes well under a second. A 380-page sample set converts in about
 Progress is printed every 25 pages. It ends with how many pages were
 prepared as scanned pages (0 for clean pages) and a summary: chapters, headings, paragraphs, figures, whether a
 cover was found, the notes linked, and the references and note texts that
-could not be linked.
+could not be linked. The last line says what looks wrong, by the same rules as
+the app's [review](review.md#what-counts-as-suspicious): the number of
+suspicious words and of
+[pages that may have lost their text](review.md#pages-that-may-have-lost-their-text).
+A saved project's ignored words play no part: `pagescan` does not read projects.
 
 ## What it does
 

@@ -130,13 +130,21 @@ _Avoid_: Suggestion, propagation
 A replacement suggested for one flagged word, recorded as an ordinary text edit.
 _Avoid_: Autocorrect
 
+**Quality report**:
+What looks wrong in a document, per block and in total: its suspicious words without the ignored ones, and the pages that may have lost their text.
+_Avoid_: Issue list, text quality, error report
+
 **Suspicious word**:
-A word flagged as a likely OCR misreading by a rule such as mixed scripts or digits inside a word.
-_Avoid_: Error, typo
+A word whose characters alone mark it as a likely OCR misreading: letters of two scripts in it, or a digit between its letters.
+_Avoid_: Error, typo, misspelled word
+
+**Ignored word**:
+A suspicious word the person told the review to stop flagging, in any case and everywhere in the document; the text does not change.
+_Avoid_: Ignored block (that one leaves the document), dictionary word, exception
 
 **Ignored block**:
 A block the person left out of the document; it stays visible in review.
-_Avoid_: Deleted block
+_Avoid_: Deleted block, ignored word (that one stays in the document)
 
 **Style**:
 A group of blocks that look alike on the page and were given the same type for the same reason.

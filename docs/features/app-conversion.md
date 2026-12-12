@@ -28,6 +28,7 @@ but not edited yet: what the pipeline produces is what gets saved.
    references or note texts could not be linked; see [notes](notes.md).
    Suspicious words are counted in the background and counted again after
    every change in the review, undo and redo included.
+   [Ignored words](review.md#quick-fixes) are left out.
 5. **Review…** (⌘R): see [review](review.md).
 6. **Save EPUB…** (⌘S): the save panel suggests `<name>.epub` next to the
    folder or PDF. After saving, *Show in Finder* reveals the file. The document can be
@@ -47,8 +48,8 @@ button presses.
 
 The model also owns the numbers on the summary screen: `summary` counts the
 structure of the corrected document, and `countedSummary` adds suspicious
-words, counted off the main actor by the same rules
-(`SuspiciousWordDetector`) the review uses. `ProjectModel` reports each
+words, counted off the main actor. Both take what looks wrong from the
+`QualityReport` the review is built from ([review](review.md#how-it-is-built)). `ProjectModel` reports each
 change of its corrections to the model, which counts again and drops a count that a newer change overtook. So the view decides nothing about
 when to count, and the tests check the counts through `ConversionModel`.
 
@@ -63,6 +64,9 @@ previous scan on screen until the next one is ready.
 
 ## Known limits
 
+- *Ignore This Word* does not start a new count by itself: the number of
+  suspicious words drops with the next correction or when the project is opened
+  again ([#41](https://github.com/romankavun/pdf-to-epub/issues/41)).
 - Cancelling takes effect in the window at once, but Vision finishes the
   page it is on in the background before the pipeline stops.
 - A finished conversion is saved as a [project](projects.md) beside the

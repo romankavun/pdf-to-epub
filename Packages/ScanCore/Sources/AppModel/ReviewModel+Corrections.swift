@@ -5,7 +5,6 @@ import DocumentModel
 import Foundation
 import LayoutAnalysis
 import Observation
-import TextReview
 
 public extension ReviewModel {
     /// The longest start of a block's text shown to recognize a candidate.
