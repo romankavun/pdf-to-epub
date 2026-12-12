@@ -102,7 +102,8 @@ struct ReviewScreen: View {
             } else {
                 // The page's own number first: a document total alone looks the
                 // same on every page.
-                Text("Issues: \(model.issueCountOnPage) on this page, \(model.flaggedItemCount) in the document")
+                let (onPage, inDocument) = (model.issueCountOnPage, model.flaggedItemCount)
+                Text("Blocks with issues: \(onPage) on this page, \(inDocument) in the document")
                     .monospacedDigit()
                     .help("Suspicious words and pages that may have lost text.")
                     .accessibilityIdentifier("issueCounter")

@@ -31,8 +31,8 @@ levelled, because that is the image the blocks were found on; see
   figure's card, outlined in red. See [below](#pages-that-may-have-lost-their-text).
 - **Issues** are both: blocks with suspicious words and figures that may
   hide a page of text. The toolbar shows how many start on the page being
-  viewed and how many there are in the document ("Issues: 1 on this page, 51
-  in the document"), or "Issue 2 of 51" while one is selected.
+  viewed and how many there are in the document ("Blocks with issues: 1 on this
+  page, 51 in the document"), or "Issue 2 of 51" while one is selected.
 - **Next Issue** (⌘G) and **Previous Issue** (⇧⌘G) jump between issues,
   across pages, wrapping around at the ends. A block on two pages is one
   stop, shown on the page it starts on.
