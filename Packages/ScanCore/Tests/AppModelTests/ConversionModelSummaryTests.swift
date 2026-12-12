@@ -87,9 +87,8 @@ struct ConversionModelSummaryTests {
         var corrections = CorrectionSet()
         corrections.replaceWord("Text", with: "Te5t")
         let url = URL(fileURLWithPath: "/documents/Sample.scanproject")
-        storage.projects[url] = Project(
-            conversion: fakeConversion(), corrections: corrections, ignoredWords: ["te5t"]
-        )
+        corrections.ignoreWord("Te5t")
+        storage.projects[url] = Project(conversion: fakeConversion(), corrections: corrections)
         let model = ConversionModel(pipeline: pipeline, storage: storage)
 
         model.open(url)
@@ -98,8 +97,8 @@ struct ConversionModelSummaryTests {
         #expect(model.countedSummary?.suspiciousWords == 0)
     }
 
-    @Test("a word ignored in the review is left out the next time the words are counted")
-    func laterCountLeavesOutIgnoredWord() async throws {
+    @Test("ignoring a word counts the words again without it")
+    func recountsOnIgnoredWord() async throws {
         let model = await finishedModel()
         let anchor = try firstBlock(of: model)
         model.project?.setText("Te5t w0rd.", for: anchor)
@@ -107,7 +106,6 @@ struct ConversionModelSummaryTests {
         #expect(model.countedSummary?.suspiciousWords == 2)
 
         model.project?.ignoreWord("Te5t")
-        model.project?.setType(.heading(level: 1), for: anchor)
         await model.countingTask?.value
 
         #expect(model.countedSummary?.suspiciousWords == 1)

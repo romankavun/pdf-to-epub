@@ -110,9 +110,9 @@ could not point at the clicked word), and
 choosing it replaces the word as an ordinary text correction (undoable; if
 the same word stands elsewhere, replacing it everywhere is offered). *Edit
 Text…* in the row opens the whole block for editing, and *Ignore This Word*
-stops flagging that word (in any case) everywhere in the document. Ignored words
-are saved in the [project](projects.md) (`ignored-words.json`), apart from the
-corrections: they are not undone and survive closing the app and converting again.
+stops flagging that word (in any case) everywhere in the document. That is a
+[correction](corrections.md) too: *Undo* flags the word again, and it is saved in
+the [project](projects.md) with the others.
 
 - For a mixed-script word the suggestion swaps look-alike letters for the
   word's own alphabet ("Журавeль" with a Latin "o" becomes "Журавель"); for a
@@ -170,9 +170,15 @@ holds, for every block, the area it covers on each page it touches
 for *Next Issue*. Items are identified by `ItemID` (`.block(index)`,
 `.note(id)` or `.ignored(index)`), the same on every page they appear on.
 It takes a `ProjectModel`, which holds the base conversion and the
-corrections, and rebuilds the pages from the corrected document after every
-change, keeping the selection on the same block. The views in `App/` render
-that state.
+corrections, and rebuilds the pages from the corrected document whenever the
+project tells it about a change, keeping the selection on the same block. Every
+command that changes the project goes the same way: it closes the editor, drops
+a pending offer, makes the change, and may then make an offer of its own. The
+editor stays open with its unsaved text when the change is not about the block
+being edited (an accepted offer, a quick fix or an ignored word elsewhere). A
+command with nothing to act on leaves the editor and the offer as they are (a
+split with nothing on one side of the cursor closes the editor and records
+nothing). The views in `App/` render that state.
 
 What looks wrong comes from a `QualityReport` (`Quality` module), a pure
 function of the corrected conversion and the ignored words. It answers, for

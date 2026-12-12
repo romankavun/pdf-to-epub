@@ -115,7 +115,7 @@ The screen that shows the page scan next to what was recognized, so a person can
 _Avoid_: Preview, editor
 
 **Correction**:
-One recorded decision of the person, stored apart from recognition and applied on top of it.
+One recorded decision of the person, stored apart from recognition and applied on top of it: a type, a text, a word replacement, a merge, a split or an ignored word.
 _Avoid_: Edit, override, fix
 
 **Block anchor**:
@@ -139,7 +139,7 @@ A word whose characters alone mark it as a likely OCR misreading: letters of two
 _Avoid_: Error, typo, misspelled word
 
 **Ignored word**:
-A suspicious word the person told the review to stop flagging, in any case and everywhere in the document; the text does not change.
+A suspicious word the person told the review to stop flagging, in any case and everywhere in the document; a correction that changes no text.
 _Avoid_: Ignored block (that one leaves the document), dictionary word, exception
 
 **Ignored block**:

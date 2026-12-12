@@ -32,7 +32,10 @@ public final class ConversionModel {
     /// The document being worked on, with the user's corrections, once a
     /// conversion has finished or a project was opened; `nil` before that.
     public private(set) var project: ProjectModel? {
-        didSet { follow(project) }
+        didSet {
+            oldValue?.stopTelling(self)
+            follow(project)
+        }
     }
 
     /// ``summary`` with suspicious words counted; `nil` while counting.
@@ -172,8 +175,7 @@ public final class ConversionModel {
             author = metadata.author ?? ""
             language = metadata.language
             project = ProjectModel(
-                base: conversion, corrections: loaded.corrections, ignoredWords: loaded.ignoredWords,
-                location: url, storage: storage
+                base: conversion, corrections: loaded.corrections, location: url, storage: storage
             )
             phase = .finished(conversion)
         } catch {

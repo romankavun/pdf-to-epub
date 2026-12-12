@@ -40,7 +40,7 @@ final class ReviewRenders: XCTestCase {
         let project = try ProjectStore().load(from: URL(filePath: projectPath))
         // No location: nothing the pictures do is saved to the project.
         let model = ReviewModel(project: ProjectModel(
-            base: project.conversion, corrections: project.corrections, ignoredWords: project.ignoredWords
+            base: project.conversion, corrections: project.corrections
         ))
         let page = Int(environment["RENDER_PAGE"] ?? "") ?? 1
         model.goToPage(max(0, min(page - 1, model.pages.count - 1)))

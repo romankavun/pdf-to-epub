@@ -209,12 +209,34 @@ struct CorrectionSetTests {
         #expect(set.corrections == [.replaceWord("a", with: "c")])
     }
 
+    @Test("a word is ignored once, in any case")
+    func ignoreWord() {
+        var set = CorrectionSet()
+        set.ignoreWord("Журавeль")
+        set.ignoreWord("w0rd")
+        set.ignoreWord("ЖУРАВeЛЬ")
+        #expect(set.corrections == [.ignoreWord("журавeль"), .ignoreWord("w0rd")])
+        #expect(set.ignoredWords == ["журавeль", "w0rd"])
+    }
+
+    @Test("an ignored word changes no text and is always applied, even when the document does not have it")
+    func ignoredWordChangesNothing() {
+        var set = CorrectionSet()
+        set.ignoreWord("Журавeль")
+        set.ignoreWord("absent")
+        let result = set.applying(to: base)
+        #expect(result.conversion == base)
+        #expect(result.ignored.isEmpty)
+        #expect(result.unapplied.isEmpty)
+    }
+
     @Test("survives a JSON round trip")
     func codable() throws {
         var set = CorrectionSet()
         set.setType(.heading(level: 2), for: anchor(1, 0.1))
         set.setText(from: "a", to: "b", for: anchor(0, 0.3))
         set.replaceWord("x", with: "y")
+        set.ignoreWord("z")
         let decoded = try JSONDecoder().decode(CorrectionSet.self, from: JSONEncoder().encode(set))
         #expect(decoded == set)
     }

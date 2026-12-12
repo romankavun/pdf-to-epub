@@ -54,7 +54,6 @@ final class FakeStorage: ProjectPersisting, @unchecked Sendable {
     private let lock = NSLock()
     private var savedStorage: [CorrectionSet] = []
     private var discardedStorage: [URL] = []
-    private var ignoredStorage: [Set<String>] = []
     private var createdStorage: [Conversion] = []
     private var createdDetails: [(name: String, parent: URL, movingPages: Bool)] = []
     var saveFailure: (any Error)?
@@ -65,10 +64,6 @@ final class FakeStorage: ProjectPersisting, @unchecked Sendable {
 
     var saved: [CorrectionSet] {
         lock.withLock { savedStorage }
-    }
-
-    var savedIgnored: [Set<String>] {
-        lock.withLock { ignoredStorage }
     }
 
     var discarded: [URL] {
@@ -117,10 +112,6 @@ final class FakeStorage: ProjectPersisting, @unchecked Sendable {
             throw saveFailure
         }
         lock.withLock { savedStorage.append(corrections) }
-    }
-
-    func save(ignoredWords: Set<String>, to _: URL) throws {
-        lock.withLock { ignoredStorage.append(ignoredWords) }
     }
 
     func discardProject(at url: URL) throws {
@@ -229,22 +220,28 @@ struct ProjectModelTests {
         #expect(!model.canRedo)
     }
 
-    @Test("an ignored word is kept lowercased and saved apart from the corrections, and undo leaves it")
+    @Test("an ignored word is a saved correction, one step to undo and redo")
     func ignoredWords() {
         let model = model()
         model.ignoreWord("Журавeль")
         #expect(model.ignoredWords == ["журавeль"])
-        #expect(storage.savedIgnored.last == ["журавeль"])
-        #expect(storage.saved.isEmpty)
-        #expect(!model.canUndo)
+        #expect(storage.saved.last?.corrections == [.ignoreWord("журавeль")])
+        #expect(model.unapplied.isEmpty)
+
+        // Ignoring it again is not a second step.
+        model.ignoreWord("ЖУРАВeЛЬ")
+        model.undo()
+        #expect(model.ignoredWords.isEmpty && !model.canUndo)
+        #expect(storage.saved.last?.isEmpty == true)
+        model.redo()
+        #expect(model.ignoredWords == ["журавeль"])
     }
 
-    @Test("a project opened with ignored words has them")
+    @Test("a project opened with an ignored word has it")
     func opensWithIgnoredWords() {
-        let model = ProjectModel(
-            base: projectConversion(), ignoredWords: ["x"], location: location, storage: storage
-        )
-        #expect(model.ignoredWords == ["x"])
+        var set = CorrectionSet()
+        set.ignoreWord("x")
+        #expect(model(corrections: set).ignoredWords == ["x"])
     }
 
     @Test("a group of types is one step to undo")

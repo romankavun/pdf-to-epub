@@ -48,12 +48,7 @@ public extension ReviewModel {
             return BlockAnchor(blocks[index].source)
         }
         let changing = anchors.filter(isAsRecognized)
-        cancelEditing()
-        proposal = nil
-        if !changing.isEmpty {
-            project.setType(type, for: changing)
-            rebuild()
-        }
+        changeProject { $0.setType(type, for: changing) }
         let change = StyleTypeChange(
             style: style.id, type: type, changed: changing.count, skipped: anchors.count - changing.count
         )
@@ -74,7 +69,7 @@ extension ReviewModel {
             switch correction {
             case let .merge(first, second): first.matches(anchor) || second.matches(anchor)
             case let .split(other, _, _): other.matches(anchor)
-            case .retype, .edit, .replaceWord: false
+            case .retype, .edit, .replaceWord, .ignoreWord: false
             }
         }
     }

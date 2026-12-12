@@ -108,14 +108,17 @@ struct ProjectStoreTests {
         }
     }
 
-    @Test("ignored words come back with the project")
+    @Test("ignored words come back with the corrections and have no file of their own")
     func savesIgnoredWords() throws {
         try withFolder { folder in
             let url = folder.appendingPathComponent("Document.scanproject")
             try store.create(sampleConversion(), at: url)
-            #expect(try store.load(from: url).ignoredWords.isEmpty)
-            try store.save(ignoredWords: ["бо", "abc"], to: url)
-            #expect(try store.load(from: url).ignoredWords == ["бо", "abc"])
+            var corrections = sampleCorrections()
+            corrections.ignoreWord("бо")
+            try store.save(corrections, to: url)
+            #expect(try store.load(from: url).corrections.ignoredWords == ["бо"])
+            let files = try FileManager.default.contentsOfDirectory(atPath: url.path)
+            #expect(Set(files) == ["project.json", "corrections.json", "images"])
         }
     }
 
@@ -145,7 +148,7 @@ struct ProjectStoreTests {
             try store.create(sampleConversion(), at: url)
             let file = url.appendingPathComponent("project.json")
             let json = try String(contentsOf: file, encoding: .utf8)
-                .replacingOccurrences(of: "\"formatVersion\" : 3", with: "\"formatVersion\" : 99")
+                .replacingOccurrences(of: "\"formatVersion\" : 4", with: "\"formatVersion\" : 99")
             try Data(json.utf8).write(to: file)
             #expect(throws: ProjectStoreError.unsupportedVersion(99)) { try store.load(from: url) }
         }
@@ -162,11 +165,11 @@ struct ProjectStoreTests {
             #expect(loaded.locatedNotes == conversion.locatedNotes)
             #expect(loaded.pageFurniture == conversion.pageFurniture)
             let json = try String(contentsOf: url.appendingPathComponent("project.json"), encoding: .utf8)
-            #expect(json.contains("\"formatVersion\" : 3"))
+            #expect(json.contains("\"formatVersion\" : 4"))
         }
     }
 
-    @Test("a project of format 1 or 2 is refused as unsupported", arguments: [1, 2])
+    @Test("a project of format 1, 2 or 3 is refused as unsupported", arguments: [1, 2, 3])
     func olderFormat(version: Int) throws {
         try withFolder { folder in
             let url = folder.appendingPathComponent("Document.scanproject")

@@ -50,7 +50,7 @@ private func randomChange(
     let index = random.int(0 ... blocks.count - 1)
     let anchor = BlockAnchor(sources[index])
     let text = blocks[index].text?.canonicalText
-    switch random.int(0 ... 9) {
+    switch random.int(0 ... 10) {
     case 0, 1:
         let types: [BlockType] = text == nil ? [.ignored] : [.paragraph, .heading(level: random.int(1 ... 4)), .ignored]
         model.setType(random.pick(types), for: anchor)
@@ -71,6 +71,9 @@ private func randomChange(
         // Not within a quarter of either end: a sliver would be too small
         // for its area to be found again after a re-run moved it a little.
         model.split(anchor, at: random.int(text.count / 4 ... text.count * 3 / 4), of: text)
+    case 9:
+        guard let word = text?.split(separator: " ").randomElement(using: &random) else { return }
+        model.ignoreWord(String(word))
     default:
         guard navigatesHistory else { return }
         if model.canUndo, random.chance(0.5) {

@@ -21,7 +21,7 @@ private func randomCorrections(_ generator: inout SeededGenerator) -> Correction
     let texts = DocumentGenerator(text: .wild)
     var corrections: [Correction] = []
     for _ in 0 ..< generator.int(0 ... 8) {
-        switch generator.int(0 ... 5) {
+        switch generator.int(0 ... 6) {
         case 0: corrections.append(.retype(
                 randomAnchor(&generator),
                 to: generator.pick([.paragraph, .ignored, .heading(level: generator.int(1 ... 6))])
@@ -31,6 +31,7 @@ private func randomCorrections(_ generator: inout SeededGenerator) -> Correction
             ))
         case 2: corrections.append(.replaceWord(texts.words(&generator, count: 1 ... 1), with: texts.words(&generator)))
         case 3: corrections.append(.merge(randomAnchor(&generator), with: randomAnchor(&generator)))
+        case 4: corrections.append(.ignoreWord(texts.words(&generator, count: 1 ... 1).lowercased()))
         default: corrections.append(.split(
                 randomAnchor(&generator), at: generator.int(1 ... 40), of: texts.words(&generator)
             ))
@@ -49,7 +50,7 @@ private func temporaryFolder() throws -> URL {
 struct ProjectStoreInvariantTests {
     private let store = ProjectStore()
 
-    @Test("save then load returns the same document, corrections, ignored words and page references")
+    @Test("save then load returns the same document, corrections and page references")
     func roundTrip() throws {
         let folder = try temporaryFolder()
         defer { try? FileManager.default.removeItem(at: folder) }
@@ -57,13 +58,9 @@ struct ProjectStoreInvariantTests {
         Property.check("project round trip", cases: 60) { random in
             let conversion = generator.conversion(&random)
             let corrections = randomCorrections(&random)
-            let words = Set((0 ..< random.int(0 ... 4)).map { _ in
-                generator.words(&random, count: 1 ... 1).lowercased()
-            })
             let url = folder.appendingPathComponent("\(UUID().uuidString).scanproject")
             try store.create(conversion, at: url)
             try store.save(corrections, to: url)
-            try store.save(ignoredWords: words, to: url)
 
             let loaded = try store.load(from: url)
             try Property.require(loaded.conversion.document == conversion.document, "the document changed")
@@ -78,7 +75,6 @@ struct ProjectStoreInvariantTests {
             )
             try Property.requireEqual(loaded.conversion.unlinkedNotes, conversion.unlinkedNotes, "unlinked notes")
             try Property.requireEqual(loaded.corrections, corrections, "corrections")
-            try Property.requireEqual(loaded.ignoredWords, words, "ignored words")
         }
     }
 

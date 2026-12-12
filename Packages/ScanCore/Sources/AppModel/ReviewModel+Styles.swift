@@ -349,7 +349,7 @@ extension ReviewModel {
             case let .merge(first, second):
                 mark(first, .corrected)
                 mark(second, .corrected)
-            case .replaceWord: break
+            case .replaceWord, .ignoreWord: break
             }
         }
         return marks

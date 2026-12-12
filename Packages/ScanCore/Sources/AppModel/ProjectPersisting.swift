@@ -24,9 +24,6 @@ public protocol ProjectPersisting: Sendable {
 
     func save(_ corrections: CorrectionSet, to url: URL) throws
 
-    /// Replaces the ignored words of the project at `url`.
-    func save(ignoredWords: Set<String>, to url: URL) throws
-
     /// Moves the project at `url` to the Trash, with its corrections, before
     /// its source is converted again (*Start over*).
     func discardProject(at url: URL) throws
@@ -64,10 +61,6 @@ public struct LiveProjectStorage: ProjectPersisting {
 
     public func save(_ corrections: CorrectionSet, to url: URL) throws {
         try store.save(corrections, to: url)
-    }
-
-    public func save(ignoredWords: Set<String>, to url: URL) throws {
-        try store.save(ignoredWords: ignoredWords, to: url)
     }
 
     public func discardProject(at url: URL) throws {

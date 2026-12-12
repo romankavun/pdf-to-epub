@@ -9,9 +9,10 @@ over several sessions.
   next to the folder of scans or the PDF (`<name> 2.scanproject` if that is
   taken by something else). The
   summary shows its name and *Show in Finder*. Nothing is asked.
-- Words ignored in the review's quick fixes are kept in the project too, in
-  a file of their own (`ignored-words.json`), not as corrections: undo does
-  not take them back.
+- Words ignored in the review's quick fixes are corrections too
+  ([ADR 0014](../adr/0014-ignored-word-is-a-correction.md)): they are saved
+  with the others, count in *Corrections* on the summary, and undo takes them
+  back.
 - Every correction is written as soon as it is made. There is no save
   button, and quitting loses nothing.
 - Open a project with *Choose Folder…* (⌘O) or by dropping it on the window:
@@ -39,15 +40,15 @@ Name.scanproject/
   images/            one file per figure and the cover
   pages/             page images drawn from a PDF or prepared from scanned pages
                      (absent for a folder of clean pages)
-  corrections.json   the user's decisions
-  ignored-words.json words the review no longer flags (optional)
+  corrections.json   the user's decisions, ignored words included
 ```
 
-Both JSON files carry `formatVersion`: 3 for `project.json`, 1 for
-`corrections.json`. Version 3 stores each block with its place and its
+Both JSON files carry `formatVersion`: 4 for `project.json`, 1 for
+`corrections.json`. Each block is stored with its place and its
 [style](styles.md) in one entry ([ADR 0012](../adr/0012-located-blocks.md));
-chapters are cut from the blocks when the project opens. Only version 3 is
-read. A project of an older version (1 or 2) does not open: the app says it
+chapters are cut from the blocks when the project opens. Only version 4, the
+first to keep ignored words among the corrections, is
+read. A project of an older version (1 to 3) does not open: the app says it
 is from an earlier version and to open its PDF or folder and choose
 *Start Over*, which converts the document again into a new project (the
 old corrections are not carried over). A newer version than the app knows

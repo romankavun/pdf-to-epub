@@ -20,10 +20,7 @@ public extension ReviewModel {
     /// Takes back the last correction.
     func undo() {
         guard project.canUndo else { return }
-        cancelEditing()
-        proposal = nil
-        project.undo()
-        rebuild()
+        changeProject { $0.undo() }
     }
 
     /// Whether an undone correction can be applied again.
@@ -34,10 +31,7 @@ public extension ReviewModel {
     /// Brings back the correction taken back last by ``undo()``.
     func redo() {
         guard project.canRedo else { return }
-        cancelEditing()
-        proposal = nil
-        project.redo()
-        rebuild()
+        changeProject { $0.redo() }
     }
 
     /// Gives the selected block a type. A note has none, and a figure can
@@ -50,10 +44,7 @@ public extension ReviewModel {
         case .figure where type != .ignored: return
         default: break
         }
-        cancelEditing()
-        proposal = nil
-        project.setType(type, for: item.anchor)
-        rebuild()
+        changeProject { $0.setType(type, for: item.anchor) }
         guard type != .ignored, let before = item.textType, before != type else { return }
         let candidates = project.similarBlocks(like: item.anchor, thatAre: before).map(candidate)
         if !candidates.isEmpty {
@@ -65,10 +56,7 @@ public extension ReviewModel {
     /// an ignored block brings it back into the document.
     func resetSelectedType() {
         guard let item = selectedItem, !item.kind.isNote else { return }
-        cancelEditing()
-        proposal = nil
-        project.resetType(for: item.anchor)
-        rebuild()
+        changeProject { $0.resetType(for: item.anchor) }
     }
 
     /// The blocks offered by a type proposal; empty for any other.
@@ -81,14 +69,15 @@ public extension ReviewModel {
     }
 
     /// Applies the proposed type to the blocks in `chosen`, as one step to
-    /// undo, and ends the proposal.
+    /// undo, and ends the proposal. Choosing none only dismisses it.
     func acceptTypeProposal(for chosen: Set<BlockAnchor>) {
         guard case let .type(type, candidates) = proposal else { return }
-        proposal = nil
         let anchors = candidates.map(\.anchor).filter(chosen.contains)
-        guard !anchors.isEmpty else { return }
-        project.setType(type, for: anchors)
-        rebuild()
+        guard !anchors.isEmpty else {
+            dismissProposal()
+            return
+        }
+        changeProject(keepsEditor: true) { $0.setType(type, for: anchors) }
     }
 
     /// Applies the proposed type to every candidate.
@@ -100,9 +89,7 @@ public extension ReviewModel {
     /// the proposal.
     func acceptWordProposal() {
         guard case let .word(find, replacement, _) = proposal else { return }
-        proposal = nil
-        project.replaceWord(find, with: replacement)
-        rebuild()
+        changeProject(keepsEditor: true) { $0.replaceWord(find, with: replacement) }
     }
 
     /// Drops the pending proposal without applying it.
@@ -139,19 +126,12 @@ public extension ReviewModel {
             editingItemID = nil
             return
         }
-        editingItemID = nil
-        let old = item.canonicalText
         let new = String(editorText: draft)
-        guard new != old else { return }
-        proposal = nil
-        project.setText(new, for: item.anchor)
-        rebuild()
-        if let change = WordReplacement.singleWordChange(from: old, to: new) {
-            let count = WordReplacement.occurrences(of: change.old, in: project.conversion)
-            if count > 0 {
-                proposal = .word(find: change.old, replacement: change.new, occurrences: count)
-            }
+        guard new != item.canonicalText else {
+            cancelEditing()
+            return
         }
+        setText(new, of: item)
     }
 
     // MARK: Merging and splitting
@@ -167,10 +147,7 @@ public extension ReviewModel {
     /// were.
     func mergeSelectedWithNext() {
         guard let (first, second) = mergePair() else { return }
-        cancelEditing()
-        proposal = nil
-        project.merge(first, with: second)
-        rebuild()
+        changeProject { $0.merge(first, with: second) }
     }
 
     /// Whether the block being edited can be split at a position of the
@@ -183,14 +160,12 @@ public extension ReviewModel {
     /// Cuts the block being edited in two after the first `offset`
     /// characters of the editor's text, which is where the user put the
     /// cursor. The spaces at the cut are dropped; each part can then get a
-    /// type of its own. The first part stays selected.
+    /// type of its own. The first part stays selected. A cut that leaves
+    /// nothing on one side is refused: the editor closes and nothing is recorded.
     func splitEditing(atDraftOffset offset: Int) {
         guard canSplitEditing, let item = editingItem else { return }
         let canonicalOffset = String(editorText: String(draft.prefix(offset))).count
-        cancelEditing()
-        proposal = nil
-        guard project.split(item.anchor, at: canonicalOffset, of: item.canonicalText) else { return }
-        rebuild()
+        guard changeProject({ $0.split(item.anchor, at: canonicalOffset, of: item.canonicalText) }) else { return }
         if item.kind.isNote {
             select(itemID: item.id)
             return
@@ -218,6 +193,36 @@ public extension ReviewModel {
             ? pages[anchor.page].items.first { $0.anchor == anchor }?.runs.map(\.text).joined() ?? ""
             : ""
         return Candidate(anchor: anchor, page: anchor.page, text: String(text.prefix(Self.candidateTextLength)))
+    }
+}
+
+extension ReviewModel {
+    /// The one way a command changes the project: closes the editor, drops the
+    /// pending proposal and makes the change. The project then tells the
+    /// review to rebuild, so the pages are up to date when this returns and a
+    /// command can offer its own ``proposal``.
+    ///
+    /// - Parameter keepsEditor: Leaves the editor open with its unsaved text,
+    ///   for a change that is not about the block being edited.
+    @discardableResult
+    func changeProject<Outcome>(keepsEditor: Bool = false, _ change: (ProjectModel) -> Outcome) -> Outcome {
+        if !keepsEditor {
+            cancelEditing()
+        }
+        proposal = nil
+        return change(project)
+    }
+
+    /// Records `text` (canonical form) as the text of `item`. When that fixed
+    /// one word that stands elsewhere too, replacing it everywhere is offered
+    /// in ``proposal``.
+    func setText(_ text: String, of item: Item) {
+        changeProject(keepsEditor: item.id != editingItemID) { $0.setText(text, for: item.anchor) }
+        guard let word = WordReplacement.singleWordChange(from: item.canonicalText, to: text) else { return }
+        let count = WordReplacement.occurrences(of: word.old, in: project.conversion)
+        if count > 0 {
+            proposal = .word(find: word.old, replacement: word.new, occurrences: count)
+        }
     }
 }
 

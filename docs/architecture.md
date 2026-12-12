@@ -68,7 +68,11 @@ making corrections cheap rather than pretending they are not needed.
 - **Persistent project**: work is saved to disk as a project bundle so a long
   document can be reviewed across sessions. User corrections are stored
   separately from OCR output and must survive a re-run of OCR or layout
-  analysis (ADR 0005).
+  analysis (ADR 0005). An ignored word is one of them (ADR 0014).
+- **One path for changes**: every correction, undo and redo goes through
+  `ProjectModel`, which derives the corrected document, saves, and then tells
+  any number of listeners. The review and the summary follow it that way and
+  never each other.
 
 ## Module layout
 

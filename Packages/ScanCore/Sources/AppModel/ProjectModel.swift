@@ -28,9 +28,6 @@ public final class ProjectModel {
     public private(set) var conversion: Conversion
     /// Blocks the user left out of the document.
     public private(set) var ignored: [LocatedBlock] = []
-    /// Words the review no longer flags, lowercased. Kept in the project
-    /// beside the corrections but not part of them, so they are not undone.
-    public private(set) var ignoredWords: Set<String>
     /// Corrections that found nothing to act on in the base; empty unless the
     /// project's files were changed outside the app.
     public private(set) var unapplied: [Correction] = []
@@ -43,25 +40,27 @@ public final class ProjectModel {
     private var undone: [CorrectionSet] = []
     private let storage: any ProjectPersisting
 
-    /// Called after every change of ``corrections``, undo and redo included,
-    /// so the owner can recount what depends on the corrected document.
-    @ObservationIgnored var onChange: (() -> Void)?
+    /// Who is told about every change; see ``tell(_:_:)``.
+    @ObservationIgnored var listeners: [ProjectListener] = []
 
     /// Wraps `base` with its `corrections`, saving to `location` through `storage`.
     public init(
         base: Conversion,
         corrections: CorrectionSet = CorrectionSet(),
-        ignoredWords: Set<String> = [],
         location: URL? = nil,
         storage: any ProjectPersisting = LiveProjectStorage()
     ) {
         self.base = base
         self.corrections = corrections
-        self.ignoredWords = ignoredWords
         self.location = location
         self.storage = storage
         conversion = base
         recompute()
+    }
+
+    /// The ignored words, lowercased: the corrections that say so.
+    public var ignoredWords: Set<String> {
+        corrections.ignoredWords
     }
 
     /// Whether a correction can be taken back.
@@ -145,38 +144,24 @@ public final class ProjectModel {
         return true
     }
 
-    /// Stops flagging `word`, in any case, and saves the list.
+    /// Stops flagging `word`, in any case. Does nothing when it is an ignored
+    /// word already.
     public func ignoreWord(_ word: String) {
-        let lowered = word.lowercased()
-        guard !ignoredWords.contains(lowered) else { return }
-        ignoredWords.insert(lowered)
-        guard let location else { return }
-        do {
-            try storage.save(ignoredWords: ignoredWords, to: location)
-            saveError = nil
-        } catch {
-            saveError = String(describing: error)
-        }
+        change { $0.ignoreWord(word) }
     }
 
     /// Takes back the last change.
     public func undo() {
         guard let previous = history.popLast() else { return }
         undone.append(corrections)
-        corrections = previous
-        recompute()
-        persist()
-        onChange?()
+        become(previous)
     }
 
     /// Brings back the change taken back last by ``undo()``.
     public func redo() {
         guard let next = undone.popLast() else { return }
         history.append(corrections)
-        corrections = next
-        recompute()
-        persist()
-        onChange?()
+        become(next)
     }
 
     // MARK: - Questions
@@ -215,10 +200,16 @@ public final class ProjectModel {
         guard updated != corrections else { return }
         history.append(corrections)
         undone = []
+        become(updated)
+    }
+
+    /// Takes `updated` as the corrections: every change, undo and redo
+    /// included, ends here, so none can forget to save or to tell.
+    private func become(_ updated: CorrectionSet) {
         corrections = updated
         recompute()
         persist()
-        onChange?()
+        tellListeners()
     }
 
     private func recompute() {

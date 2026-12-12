@@ -33,4 +33,8 @@ public enum Correction: Sendable, Codable, Equatable {
     /// not applied. The second part lies where the text says it does: see
     /// ``Swift/Array/splitting(atCanonicalOffset:)``.
     case split(BlockAnchor, at: Int, of: String)
+    /// The word, lowercased, is an ignored word: it is not flagged as
+    /// suspicious in any case, anywhere in the document. No text changes, so
+    /// there is nothing it could fail to apply to (ADR 0014).
+    case ignoreWord(String)
 }

@@ -9,15 +9,10 @@ public struct Project: Sendable, Equatable {
     /// The pipeline's output, untouched by corrections.
     public var conversion: Conversion
     public var corrections: CorrectionSet
-    /// Words the user told the review to stop flagging, lowercased.
-    public var ignoredWords: Set<String>
 
-    public init(
-        conversion: Conversion, corrections: CorrectionSet = CorrectionSet(), ignoredWords: Set<String> = []
-    ) {
+    public init(conversion: Conversion, corrections: CorrectionSet = CorrectionSet()) {
         self.conversion = conversion
         self.corrections = corrections
-        self.ignoredWords = ignoredWords
     }
 }
 
@@ -27,7 +22,8 @@ public enum ProjectStoreError: Error, Equatable {
     /// The folder has no project file.
     case notAProject
     /// The project was written in a format this version of the app does not
-    /// read: an older one (before located blocks, ADR 0012) or a newer one.
+    /// read: an older one (before ignored words were corrections, ADR 0014) or
+    /// a newer one.
     case unsupportedVersion(Int)
     /// An image's file name would leave the project's `images` folder.
     case invalidImageName(String)
@@ -43,12 +39,12 @@ public enum ProjectStoreError: Error, Equatable {
 ///   images/            one file per image of the document
 ///   pages/             page images rendered from a PDF (optional)
 ///   corrections.json   the user's decisions
-///   ignored-words.json words the review no longer flags (optional)
 /// ```
 ///
-/// Format version 3 stores the conversion's located blocks and notes, each
-/// with its block source and block style, and its page furniture (ADR 0012).
-/// Only version 3 is read: a project of an older version is refused with
+/// Format version 4 stores the conversion's located blocks and notes, each
+/// with its block source and block style, and its page furniture (ADR 0012),
+/// and keeps the ignored words among the corrections (ADR 0014).
+/// Only version 4 is read: a project of an older version is refused with
 /// ``ProjectStoreError/unsupportedVersion(_:)``, and the user opens its source
 /// and chooses *Start over*.
 ///
@@ -59,10 +55,9 @@ public enum ProjectStoreError: Error, Equatable {
 public struct ProjectStore: Sendable {
     /// The format this store writes and the only one it reads. A project
     /// of an earlier format cannot be read; its source is converted again.
-    public static let formatVersion = 3
+    public static let formatVersion = 4
     private static let projectFile = "project.json"
     private static let correctionsFile = "corrections.json"
-    private static let ignoredWordsFile = "ignored-words.json"
     private static let imagesFolder = "images"
     private static let pagesFolder = "pages"
 
@@ -151,11 +146,7 @@ public struct ProjectStore: Sendable {
                 unlinkedNotes: stored.unlinkedNotes
             )
             let corrections = try Self.read(Stored.Corrections.self, from: url, name: Self.correctionsFile)
-            let ignored = try? Self.read(Stored.IgnoredWords.self, from: url, name: Self.ignoredWordsFile)
-            return Project(
-                conversion: conversion, corrections: corrections.corrections,
-                ignoredWords: Set(ignored?.words ?? [])
-            )
+            return Project(conversion: conversion, corrections: corrections.corrections)
         } catch let error as ProjectStoreError {
             throw error
         } catch {
@@ -167,13 +158,6 @@ public struct ProjectStore: Sendable {
     public func save(_ corrections: CorrectionSet, to url: URL) throws {
         guard isProject(at: url) else { throw ProjectStoreError.notAProject }
         try Self.write(Stored.Corrections(corrections: corrections), to: url, name: Self.correctionsFile)
-    }
-
-    /// Replaces the ignored words of the project at `url`. They have a file
-    /// of their own: they are not corrections of the document and are not undone.
-    public func save(ignoredWords: Set<String>, to url: URL) throws {
-        guard isProject(at: url) else { throw ProjectStoreError.notAProject }
-        try Self.write(Stored.IgnoredWords(words: ignoredWords.sorted()), to: url, name: Self.ignoredWordsFile)
     }
 
     // MARK: - Files
@@ -239,11 +223,6 @@ private enum Stored {
     struct Corrections: Codable {
         var formatVersion = 1
         var corrections: CorrectionSet
-    }
-
-    struct IgnoredWords: Codable {
-        var formatVersion = 1
-        var words: [String]
     }
 
     /// What every version of the project file has, read before the rest.
