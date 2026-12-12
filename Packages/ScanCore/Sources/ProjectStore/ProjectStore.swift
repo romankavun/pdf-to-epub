@@ -8,11 +8,16 @@ import LayoutAnalysis
 public struct Project: Sendable, Equatable {
     /// The pipeline's output, untouched by corrections.
     public var conversion: Conversion
-    public var corrections: CorrectionSet
+    /// The corrections with what can be undone and redone.
+    public var history: CorrectionHistory
 
-    public init(conversion: Conversion, corrections: CorrectionSet = CorrectionSet()) {
+    public init(conversion: Conversion, history: CorrectionHistory = CorrectionHistory()) {
         self.conversion = conversion
-        self.corrections = corrections
+        self.history = history
+    }
+
+    public var corrections: CorrectionSet {
+        history.current
     }
 }
 
@@ -22,8 +27,8 @@ public enum ProjectStoreError: Error, Equatable {
     /// The folder has no project file.
     case notAProject
     /// The project was written in a format this version of the app does not
-    /// read: an older one (before ignored words were corrections, ADR 0014) or
-    /// a newer one.
+    /// read: an older one (before the undo history was saved, ADR 0015) or a
+    /// newer one.
     case unsupportedVersion(Int)
     /// An image's file name would leave the project's `images` folder.
     case invalidImageName(String)
@@ -38,13 +43,13 @@ public enum ProjectStoreError: Error, Equatable {
 ///   project.json       the conversion without image bytes
 ///   images/            one file per image of the document
 ///   pages/             page images rendered from a PDF (optional)
-///   corrections.json   the user's decisions
+///   corrections.json   the user's decisions, with their undo history
 /// ```
 ///
-/// Format version 4 stores the conversion's located blocks and notes, each
+/// Format version 5 stores the conversion's located blocks and notes, each
 /// with its block source and block style, and its page furniture (ADR 0012),
-/// and keeps the ignored words among the corrections (ADR 0014).
-/// Only version 4 is read: a project of an older version is refused with
+/// and keeps the undo history with the corrections (ADR 0015).
+/// Only version 5 is read: a project of an older version is refused with
 /// ``ProjectStoreError/unsupportedVersion(_:)``, and the user opens its source
 /// and chooses *Start over*.
 ///
@@ -55,7 +60,7 @@ public enum ProjectStoreError: Error, Equatable {
 public struct ProjectStore: Sendable {
     /// The format this store writes and the only one it reads. A project
     /// of an earlier format cannot be read; its source is converted again.
-    public static let formatVersion = 4
+    public static let formatVersion = 5
     private static let projectFile = "project.json"
     private static let correctionsFile = "corrections.json"
     private static let imagesFolder = "images"
@@ -106,7 +111,7 @@ public struct ProjectStore: Sendable {
                 }
             }
             try Self.writeConversion(stored, in: staging, bundle: url)
-            try Self.write(Stored.Corrections(corrections: CorrectionSet()), to: staging, name: Self.correctionsFile)
+            try Self.write(Stored.Corrections(history: CorrectionHistory()), to: staging, name: Self.correctionsFile)
             try manager.moveItem(at: staging, to: url)
             return stored
         } catch {
@@ -146,7 +151,7 @@ public struct ProjectStore: Sendable {
                 unlinkedNotes: stored.unlinkedNotes
             )
             let corrections = try Self.read(Stored.Corrections.self, from: url, name: Self.correctionsFile)
-            return Project(conversion: conversion, corrections: corrections.corrections)
+            return Project(conversion: conversion, history: corrections.history)
         } catch let error as ProjectStoreError {
             throw error
         } catch {
@@ -154,10 +159,11 @@ public struct ProjectStore: Sendable {
         }
     }
 
-    /// Replaces the corrections of the project at `url`.
-    public func save(_ corrections: CorrectionSet, to url: URL) throws {
+    /// Replaces the corrections of the project at `url` and their undo history,
+    /// in one atomic write, so the two always belong together.
+    public func save(_ history: CorrectionHistory, to url: URL) throws {
         guard isProject(at: url) else { throw ProjectStoreError.notAProject }
-        try Self.write(Stored.Corrections(corrections: corrections), to: url, name: Self.correctionsFile)
+        try Self.write(Stored.Corrections(history: history), to: url, name: Self.correctionsFile)
     }
 
     // MARK: - Files
@@ -221,8 +227,8 @@ private enum Stored {
     }
 
     struct Corrections: Codable {
-        var formatVersion = 1
-        var corrections: CorrectionSet
+        var formatVersion = 2
+        var history: CorrectionHistory
     }
 
     /// What every version of the project file has, read before the rest.

@@ -303,7 +303,7 @@ extension ReviewModel {
     /// The item of the block that a recognized block starting at `area` is
     /// now: the block at the same place, or the ignored block there, or the
     /// block that took it in by a merge and covers it.
-    private func block(at area: PageArea) -> ItemID? {
+    func block(at area: PageArea) -> ItemID? {
         let anchor = BlockAnchor(page: area.page, box: area.box)
         let blocks = project.conversion.locatedBlocks
         if let found = blocks.atPlace(of: anchor) {

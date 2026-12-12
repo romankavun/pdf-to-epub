@@ -73,7 +73,7 @@ struct ConversionModelSummaryTests {
         var corrections = CorrectionSet()
         corrections.replaceWord("Text", with: "Te5t")
         let url = URL(fileURLWithPath: "/documents/Sample.scanproject")
-        storage.projects[url] = Project(conversion: fakeConversion(), corrections: corrections)
+        storage.projects[url] = Project(conversion: fakeConversion(), history: CorrectionHistory(corrections))
         let model = ConversionModel(pipeline: pipeline, storage: storage)
 
         model.open(url)
@@ -88,7 +88,7 @@ struct ConversionModelSummaryTests {
         corrections.replaceWord("Text", with: "Te5t")
         let url = URL(fileURLWithPath: "/documents/Sample.scanproject")
         corrections.ignoreWord("Te5t")
-        storage.projects[url] = Project(conversion: fakeConversion(), corrections: corrections)
+        storage.projects[url] = Project(conversion: fakeConversion(), history: CorrectionHistory(corrections))
         let model = ConversionModel(pipeline: pipeline, storage: storage)
 
         model.open(url)

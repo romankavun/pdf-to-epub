@@ -18,7 +18,7 @@ public struct CorrectedConversion: Sendable, Equatable {
 
 /// Everything the user decided about a document, in the order they decided it.
 ///
-/// A value type: undo is keeping an earlier copy. Mutators keep at most one
+/// A value type; ``CorrectionHistory`` keeps its earlier states. Mutators keep at most one
 /// type and one edit per block, and one replacement per word, and ignore a
 /// word once, so the set always describes the latest decision.
 public struct CorrectionSet: Sendable, Codable, Equatable {
@@ -57,7 +57,10 @@ public struct CorrectionSet: Sendable, Codable, Equatable {
         Set(corrections.compactMap(\.ignoredWord))
     }
 
+    /// Records the type the user gave the block at `anchor`. Does nothing when
+    /// they already gave it that one.
     public mutating func setType(_ type: BlockType, for anchor: BlockAnchor) {
+        guard self.type(for: anchor) != type else { return }
         resetType(for: anchor)
         corrections.append(.retype(anchor, to: type))
     }

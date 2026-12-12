@@ -52,7 +52,7 @@ func projectConversion() -> Conversion {
 
 final class FakeStorage: ProjectPersisting, @unchecked Sendable {
     private let lock = NSLock()
-    private var savedStorage: [CorrectionSet] = []
+    private var savedStorage: [CorrectionHistory] = []
     private var discardedStorage: [URL] = []
     private var createdStorage: [Conversion] = []
     private var createdDetails: [(name: String, parent: URL, movingPages: Bool)] = []
@@ -62,8 +62,9 @@ final class FakeStorage: ProjectPersisting, @unchecked Sendable {
     /// Projects that "exist on disk", by location.
     var projects: [URL: Project] = [:]
 
+    /// The corrections of every save, without their history.
     var saved: [CorrectionSet] {
-        lock.withLock { savedStorage }
+        lock.withLock { savedStorage.map(\.current) }
     }
 
     var discarded: [URL] {
@@ -107,11 +108,11 @@ final class FakeStorage: ProjectPersisting, @unchecked Sendable {
         return project
     }
 
-    func save(_ corrections: CorrectionSet, to _: URL) throws {
+    func save(_ history: CorrectionHistory, to _: URL) throws {
         if let saveFailure {
             throw saveFailure
         }
-        lock.withLock { savedStorage.append(corrections) }
+        lock.withLock { savedStorage.append(history) }
     }
 
     func discardProject(at url: URL) throws {
@@ -135,7 +136,9 @@ struct ProjectModelTests {
     private let storage = FakeStorage()
 
     private func model(corrections: CorrectionSet = CorrectionSet(), at place: URL? = location) -> ProjectModel {
-        ProjectModel(base: projectConversion(), corrections: corrections, location: place, storage: storage)
+        ProjectModel(
+            base: projectConversion(), history: CorrectionHistory(corrections), location: place, storage: storage
+        )
     }
 
     @Test("starts with the saved corrections already applied")
@@ -218,6 +221,18 @@ struct ProjectModelTests {
         model.undo()
         model.setType(.heading(level: 2), for: first)
         #expect(!model.canRedo)
+    }
+
+    @Test("giving a block the type the user already gave it is no step and is not saved")
+    func sameTypeAgain() {
+        let model = model()
+        let sources = projectConversion().locatedBlocks.map(\.source)
+        model.setType(.heading(level: 1), for: BlockAnchor(sources[0]))
+        model.setType(.heading(level: 2), for: BlockAnchor(sources[3]))
+        model.setType(.heading(level: 1), for: BlockAnchor(sources[0]))
+        #expect(storage.saved.count == 2)
+        model.undo()
+        #expect(model.corrections.type(for: BlockAnchor(sources[3])) == nil)
     }
 
     @Test("an ignored word is a saved correction, one step to undo and redo")

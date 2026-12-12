@@ -1,5 +1,6 @@
 import AppModel
 import Corrections
+import LayoutAnalysis
 import Styles
 import SwiftUI
 
@@ -118,6 +119,18 @@ struct ReviewScreen: View {
     }
 }
 
+/// The block the list scrolls to. Its identifier alone is not enough: undo can
+/// select another block that now has the number the selected one had.
+private struct ScrollTarget: Equatable {
+    var id: ReviewModel.ItemID
+    var anchor: BlockAnchor
+
+    init(_ item: ReviewModel.Item) {
+        id = item.id
+        anchor = item.anchor
+    }
+}
+
 /// The blocks and note texts on the page, top to bottom.
 private struct BlockList: View {
     var page: ReviewModel.Page
@@ -148,9 +161,9 @@ private struct BlockList: View {
                     }
                     .padding(.horizontal, 12)
                 }
-                .onChange(of: model.selectedItemID, initial: true) { _, selected in
-                    guard let selected else { return }
-                    withAnimation { proxy.scrollTo(selected, anchor: .center) }
+                .onChange(of: model.selectedItem.map(ScrollTarget.init), initial: true) { _, target in
+                    guard let target else { return }
+                    withAnimation { proxy.scrollTo(target.id, anchor: .center) }
                 }
             }
         }

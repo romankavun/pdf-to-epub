@@ -175,7 +175,7 @@ public final class ConversionModel {
             author = metadata.author ?? ""
             language = metadata.language
             project = ProjectModel(
-                base: conversion, corrections: loaded.corrections, location: url, storage: storage
+                base: conversion, history: loaded.history, location: url, storage: storage
             )
             phase = .finished(conversion)
         } catch {

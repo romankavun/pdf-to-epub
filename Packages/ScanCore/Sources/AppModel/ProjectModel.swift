@@ -10,10 +10,9 @@ import ProjectStore
 /// the user's corrections on top of it.
 ///
 /// The model keeps the two apart on purpose: the corrected conversion is
-/// derived from them after every change, and undo is keeping an earlier set
-/// of corrections. The base never changes (ADR 0011). Corrections are
-/// written to the project folder after each change, so closing the app
-/// loses nothing.
+/// derived from them after every change. The base never changes (ADR 0011).
+/// The corrections are written to the project folder after each change with
+/// what can be undone and redone (ADR 0015), so closing the app loses nothing.
 @MainActor
 @Observable
 public final class ProjectModel {
@@ -22,8 +21,8 @@ public final class ProjectModel {
     public let location: URL?
     /// What the pipeline produced, without corrections.
     public private(set) var base: Conversion
-    /// The user's corrections, kept apart from ``base``.
-    public private(set) var corrections: CorrectionSet
+    /// The user's corrections with what can be undone and redone.
+    private var history: CorrectionHistory
     /// The document with the corrections applied: what is reviewed and exported.
     public private(set) var conversion: Conversion
     /// Blocks the user left out of the document.
@@ -34,28 +33,29 @@ public final class ProjectModel {
     /// Why the last write to disk failed, or `nil` when it succeeded.
     public private(set) var saveError: String?
 
-    /// Earlier states of the corrections, newest last.
-    private var history: [CorrectionSet] = []
-    /// States taken back by undo, newest last; emptied by any new change.
-    private var undone: [CorrectionSet] = []
     private let storage: any ProjectPersisting
 
     /// Who is told about every change; see ``tell(_:_:)``.
     @ObservationIgnored var listeners: [ProjectListener] = []
 
-    /// Wraps `base` with its `corrections`, saving to `location` through `storage`.
+    /// Wraps `base` with the corrections in `history`, saving to `location` through `storage`.
     public init(
         base: Conversion,
-        corrections: CorrectionSet = CorrectionSet(),
+        history: CorrectionHistory = CorrectionHistory(),
         location: URL? = nil,
         storage: any ProjectPersisting = LiveProjectStorage()
     ) {
         self.base = base
-        self.corrections = corrections
+        self.history = history
         self.location = location
         self.storage = storage
         conversion = base
         recompute()
+    }
+
+    /// The user's corrections, kept apart from ``base``.
+    public var corrections: CorrectionSet {
+        history.current
     }
 
     /// The ignored words, lowercased: the corrections that say so.
@@ -65,12 +65,12 @@ public final class ProjectModel {
 
     /// Whether a correction can be taken back.
     public var canUndo: Bool {
-        !history.isEmpty
+        history.canUndo
     }
 
     /// Whether an undone correction can be applied again.
     public var canRedo: Bool {
-        !undone.isEmpty
+        history.canRedo
     }
 
     // MARK: - Changes
@@ -150,18 +150,25 @@ public final class ProjectModel {
         change { $0.ignoreWord(word) }
     }
 
-    /// Takes back the last change.
-    public func undo() {
-        guard let previous = history.popLast() else { return }
-        undone.append(corrections)
-        become(previous)
+    /// Takes back the last change, whether it was made now or before the
+    /// project was opened. Returns the corrections that changed by it; none
+    /// when there is nothing to take back.
+    @discardableResult
+    public func undo() -> [Correction] {
+        guard canUndo else { return [] }
+        let changed = history.undo()
+        followHistory()
+        return changed
     }
 
-    /// Brings back the change taken back last by ``undo()``.
-    public func redo() {
-        guard let next = undone.popLast() else { return }
-        history.append(corrections)
-        become(next)
+    /// Brings back the change taken back last by ``undo()``. Returns the
+    /// corrections that changed by it; none when there is nothing to bring back.
+    @discardableResult
+    public func redo() -> [Correction] {
+        guard canRedo else { return [] }
+        let changed = history.redo()
+        followHistory()
+        return changed
     }
 
     // MARK: - Questions
@@ -197,16 +204,13 @@ public final class ProjectModel {
     }
 
     private func commit(_ updated: CorrectionSet) {
-        guard updated != corrections else { return }
-        history.append(corrections)
-        undone = []
-        become(updated)
+        guard history.record(updated) else { return }
+        followHistory()
     }
 
-    /// Takes `updated` as the corrections: every change, undo and redo
+    /// Brings everything in line with ``history``: every change, undo and redo
     /// included, ends here, so none can forget to save or to tell.
-    private func become(_ updated: CorrectionSet) {
-        corrections = updated
+    private func followHistory() {
         recompute()
         persist()
         tellListeners()
@@ -222,7 +226,7 @@ public final class ProjectModel {
     private func persist() {
         guard let location else { return }
         do {
-            try storage.save(corrections, to: location)
+            try storage.save(history, to: location)
             saveError = nil
         } catch {
             saveError = String(describing: error)

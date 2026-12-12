@@ -76,6 +76,18 @@ struct CorrectionSetTests {
         #expect(result.document.chapters.map(\.title) == ["T"])
     }
 
+    @Test("giving a block the type the user already gave it leaves the set as it is, order included")
+    func sameTypeAgain() {
+        var set = CorrectionSet()
+        set.setType(.heading(level: 2), for: anchor(0, 0.1))
+        set.setType(.ignored, for: anchor(1, 0.1))
+        let before = set
+        set.setType(.heading(level: 2), for: anchor(0, 0.1))
+        #expect(set == before)
+        set.setType(.heading(level: 3), for: anchor(0, 0.1))
+        #expect(set.type(for: anchor(0, 0.1)) == .heading(level: 3))
+    }
+
     @Test("an ignored block leaves the document and is reported with its source")
     func ignore() {
         var set = CorrectionSet()

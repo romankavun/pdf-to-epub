@@ -24,8 +24,10 @@ Click a block (on the scan or in the list); buttons appear under its card.
   (figures) open the text in an editor; *Save Text* is ⌘Return, *Cancel* is
   Esc. A note reference is shown as its label in `⟦ ⟧` brackets: keep the
   brackets to keep the note, delete them to drop the reference.
-- **Undo** (⌘Z, toolbar) takes back the last correction, one step at a time.
-  The history lasts while the document is open.
+- **Undo** (⌘Z, toolbar) takes back the last correction, one step at a time,
+  and **Redo** (⇧⌘Z) brings it back. The steps are saved in the
+  [project](projects.md), so a correction can be undone after the project was
+  closed; both [go to the block that changed](review.md#undo-and-redo). Giving a block the type you already gave it is not a step.
 
 ### Merging and splitting blocks
 
@@ -114,8 +116,12 @@ the logic; `ProjectModel.setType(_:for:)` records the anchors as one step.
   Applying it replaces only the stretch between the common start and end of
   the two, so emphasis in the rest of the block and note references outside
   the change stay as they were.
-- `ProjectModel` (`AppModel`) keeps the base conversion and the set, derives
-  the corrected conversion after every change, keeps the undo history, saves
+- `CorrectionHistory` (`Corrections`) holds the set as it is now with the steps
+  that can be undone and redone, each as the difference between two
+  neighbouring sets ([ADR 0015](../adr/0015-undo-history-saved-as-differences.md)).
+  It is what a project saves.
+- `ProjectModel` (`AppModel`) keeps the base conversion and the history, derives
+  the corrected conversion after every change, saves
   and then tells its listeners. `ReviewModel` exposes the actions and the
   proposals to the views.
 - Everything shown about a project follows its listeners
@@ -144,4 +150,3 @@ the logic; `ProjectModel.setType(_:for:)` records the anchors as one step.
   heading) is never cut, and a cut near the edge of an area is moved to
   it. The outline of a part can still be a little off; undo and redo the
   split at a slightly different place if it matters.
-- Undo history is not saved; reopening a project starts with an empty one.

@@ -17,7 +17,7 @@ struct ConversionModelStartOverTests {
         corrections.replaceWord("Text", with: "Fixed")
         var conversion = fakeConversion()
         conversion.pageURLs = threePages
-        storage.projects[projectURL] = Project(conversion: conversion, corrections: corrections)
+        storage.projects[projectURL] = Project(conversion: conversion, history: CorrectionHistory(corrections))
         let model = ConversionModel(pipeline: pipeline, storage: storage)
         model.open(folder: folder)
         return model

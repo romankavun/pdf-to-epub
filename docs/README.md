@@ -18,6 +18,7 @@ Build, run and a usage walkthrough are in the [project README](../README.md).
   - [0012 - A block travels with its place and style as one located block](adr/0012-located-blocks.md)
   - [0013 - No spell checker: only rules that need no dictionary](adr/0013-no-spell-checker.md)
   - [0014 - An ignored word is a correction](adr/0014-ignored-word-is-a-correction.md)
+  - [0015 - The undo history is saved with the corrections, as differences](adr/0015-undo-history-saved-as-differences.md)
 - [Backlog: index of the GitHub issues for known defects, improvements and postponed ideas](backlog.md)
 - [Coding standards: the judgement rules a review checks](../CODING_STANDARDS.md)
 - [Glossary: the project's shared vocabulary](../GLOSSARY.md)

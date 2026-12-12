@@ -22,7 +22,8 @@ public protocol ProjectPersisting: Sendable {
 
     func load(from url: URL) throws -> Project
 
-    func save(_ corrections: CorrectionSet, to url: URL) throws
+    /// Saves the corrections of the project at `url` with their undo history.
+    func save(_ history: CorrectionHistory, to url: URL) throws
 
     /// Moves the project at `url` to the Trash, with its corrections, before
     /// its source is converted again (*Start over*).
@@ -59,8 +60,8 @@ public struct LiveProjectStorage: ProjectPersisting {
         try store.load(from: url)
     }
 
-    public func save(_ corrections: CorrectionSet, to url: URL) throws {
-        try store.save(corrections, to: url)
+    public func save(_ history: CorrectionHistory, to url: URL) throws {
+        try store.save(history, to: url)
     }
 
     public func discardProject(at url: URL) throws {
