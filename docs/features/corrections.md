@@ -18,6 +18,8 @@ Click a block (on the scan or in the list); buttons appear under its card.
 - **Quick fix**: clicking a flagged word in the review replaces it with a
   suggestion; this is recorded as an ordinary text edit (see
   [review](review.md#quick-fixes)).
+- **Ignore This Word**, in the same row, stops flagging the word everywhere
+  without changing the text. It is one correction and one step of undo.
 - **Edit Text** (paragraphs, headings, notes) and **Edit Caption**
   (figures) open the text in an editor; *Save Text* is ⌘Return, *Cancel* is
   Esc. A note reference is shown as its label in `⟦ ⟧` brackets: keep the
@@ -95,13 +97,17 @@ the logic; `ProjectModel.setType(_:for:)` records the anchors as one step.
 ## How it is built
 
 - `Corrections` module (pure, no UI): `CorrectionSet` holds the user's
-  decisions as values (`retype`, `edit`, `replaceWord`) and applies them to
+  decisions as values (`retype`, `edit`, `replaceWord`, `merge`, `split`,
+  `ignoreWord`) and applies them to
   a `Conversion`, giving the document to export, the ignored blocks and the
   corrections that found nothing to act on. `SimilarBlocks` finds
   candidates; `WordReplacement` recognizes a one-word fix.
-- `merge` and `split` are corrections too and are applied first, in the
+- `merge` and `split` are applied first, in the
   order they were made ([ADR 0008](../adr/0008-merge-and-split-corrections.md));
   edits and types then see the blocks as they are after them.
+- `ignoreWord` changes no text and always counts as applied: the set answers
+  which words are ignored, and the [quality report](review.md#how-it-is-built)
+  leaves them out ([ADR 0014](../adr/0014-ignored-word-is-a-correction.md)).
 - A correction finds its block by where it lies on the scan (`BlockAnchor`,
   [ADR 0005](../adr/0005-corrections-apart-from-recognition.md)).
 - An edit stores the recognized text it was made against and the new text.

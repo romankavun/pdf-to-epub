@@ -19,8 +19,8 @@ public struct CorrectedConversion: Sendable, Equatable {
 /// Everything the user decided about a document, in the order they decided it.
 ///
 /// A value type: undo is keeping an earlier copy. Mutators keep at most one
-/// type and one edit per block, and one replacement per word, so the set
-/// always describes the latest decision.
+/// type and one edit per block, and one replacement per word, and ignore a
+/// word once, so the set always describes the latest decision.
 public struct CorrectionSet: Sendable, Codable, Equatable {
     public internal(set) var corrections: [Correction]
 
@@ -50,6 +50,11 @@ public struct CorrectionSet: Sendable, Codable, Equatable {
                 false
             }
         }
+    }
+
+    /// The ignored words, lowercased.
+    public var ignoredWords: Set<String> {
+        Set(corrections.compactMap(\.ignoredWord))
     }
 
     public mutating func setType(_ type: BlockType, for anchor: BlockAnchor) {
@@ -95,6 +100,14 @@ public struct CorrectionSet: Sendable, Codable, Equatable {
         corrections.append(.replaceWord(word, with: replacement))
     }
 
+    /// Records `word`, in any case, as an ignored word. Does nothing when it
+    /// is one already.
+    public mutating func ignoreWord(_ word: String) {
+        let lowered = word.lowercased()
+        guard !ignoredWords.contains(lowered) else { return }
+        corrections.append(.ignoreWord(lowered))
+    }
+
     /// Applies the corrections to `conversion`, the output of the pipeline.
     ///
     /// Merges and splits come first, in the order they were made, so that
@@ -103,7 +116,8 @@ public struct CorrectionSet: Sendable, Codable, Equatable {
     /// to the edited text; word replacements come last and reach every
     /// block and note, edited or not. Chapters are cut again from the
     /// resulting blocks, and notes that lost their last reference are
-    /// dropped along with their sources.
+    /// dropped along with their sources. Ignored words change no text and
+    /// always count as applied.
     public func applying(to conversion: Conversion) -> CorrectedConversion {
         guard !corrections.isEmpty else {
             return CorrectedConversion(conversion: conversion, ignored: [], unapplied: [])
@@ -123,8 +137,21 @@ public struct CorrectionSet: Sendable, Codable, Equatable {
         result.locatedBlocks = blocks
         result.locatedNotes = notes
             .filter { !referencedBefore.contains($0.note.id) || referencedNow.contains($0.note.id) }
-        let unapplied = corrections.enumerated().filter { !run.applied.contains($0.offset) }.map(\.element)
+        let unapplied = corrections.enumerated()
+            .filter { !run.applied.contains($0.offset) && $0.element.ignoredWord == nil }
+            .map(\.element)
         return CorrectedConversion(conversion: result, ignored: corrected.ignored, unapplied: unapplied)
+    }
+}
+
+private extension Correction {
+    /// The word an ``ignoreWord(_:)`` holds; `nil` for any other correction.
+    var ignoredWord: String? {
+        if case let .ignoreWord(word) = self {
+            word
+        } else {
+            nil
+        }
     }
 }
 

@@ -30,8 +30,8 @@ struct ProjectChangeTests {
         return model.countedSummary?.suspiciousWords
     }
 
-    @Test("ignoring a word reaches the review and the summary")
-    func ignoreWord() async throws {
+    @Test("ignoring a word reaches the review and the summary, undo flags it again in both, and redo ignores it again")
+    func ignoreUndoRedo() async throws {
         let model = await openedModel()
         let review = try #require(model.makeReview())
         review.goToNextIssue()
@@ -41,6 +41,14 @@ struct ProjectChangeTests {
         #expect(await suspiciousWords(of: model) == 2)
 
         review.ignoreWord(inRunAt: index, of: item.id)
+        #expect(review.issueCount == 0)
+        #expect(await suspiciousWords(of: model) == 0)
+
+        review.undo()
+        #expect(review.issueCount == 2)
+        #expect(await suspiciousWords(of: model) == 2)
+
+        review.redo()
         #expect(review.issueCount == 0)
         #expect(await suspiciousWords(of: model) == 0)
     }

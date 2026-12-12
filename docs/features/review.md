@@ -110,9 +110,9 @@ could not point at the clicked word), and
 choosing it replaces the word as an ordinary text correction (undoable; if
 the same word stands elsewhere, replacing it everywhere is offered). *Edit
 Text…* in the row opens the whole block for editing, and *Ignore This Word*
-stops flagging that word (in any case) everywhere in the document. Ignored words
-are saved in the [project](projects.md) (`ignored-words.json`), apart from the
-corrections: they are not undone and survive closing the app and converting again.
+stops flagging that word (in any case) everywhere in the document. That is a
+[correction](corrections.md) too: *Undo* flags the word again, and it is saved in
+the [project](projects.md) with the others.
 
 - For a mixed-script word the suggestion swaps look-alike letters for the
   word's own alphabet ("Журавeль" with a Latin "o" becomes "Журавель"); for a

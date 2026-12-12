@@ -28,9 +28,6 @@ public final class ProjectModel {
     public private(set) var conversion: Conversion
     /// Blocks the user left out of the document.
     public private(set) var ignored: [LocatedBlock] = []
-    /// Words the review no longer flags, lowercased. Kept in the project
-    /// beside the corrections but not part of them, so they are not undone.
-    public private(set) var ignoredWords: Set<String>
     /// Corrections that found nothing to act on in the base; empty unless the
     /// project's files were changed outside the app.
     public private(set) var unapplied: [Correction] = []
@@ -50,17 +47,20 @@ public final class ProjectModel {
     public init(
         base: Conversion,
         corrections: CorrectionSet = CorrectionSet(),
-        ignoredWords: Set<String> = [],
         location: URL? = nil,
         storage: any ProjectPersisting = LiveProjectStorage()
     ) {
         self.base = base
         self.corrections = corrections
-        self.ignoredWords = ignoredWords
         self.location = location
         self.storage = storage
         conversion = base
         recompute()
+    }
+
+    /// The ignored words, lowercased: the corrections that say so.
+    public var ignoredWords: Set<String> {
+        corrections.ignoredWords
     }
 
     /// Whether a correction can be taken back.
@@ -144,19 +144,10 @@ public final class ProjectModel {
         return true
     }
 
-    /// Stops flagging `word`, in any case, and saves the list.
+    /// Stops flagging `word`, in any case. Does nothing when it is an ignored
+    /// word already.
     public func ignoreWord(_ word: String) {
-        let lowered = word.lowercased()
-        guard !ignoredWords.contains(lowered) else { return }
-        ignoredWords.insert(lowered)
-        defer { tellListeners() }
-        guard let location else { return }
-        do {
-            try storage.save(ignoredWords: ignoredWords, to: location)
-            saveError = nil
-        } catch {
-            saveError = String(describing: error)
-        }
+        change { $0.ignoreWord(word) }
     }
 
     /// Takes back the last change.

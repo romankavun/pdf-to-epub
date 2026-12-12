@@ -27,7 +27,8 @@ public extension ReviewModel {
     }
 
     /// Stops flagging the word in run `index` of `itemID`, in any case and
-    /// everywhere in the document, and keeps that in the project. The text is not changed.
+    /// everywhere in the document: a correction like any other, but the text
+    /// is not changed.
     func ignoreWord(inRunAt index: Int, of itemID: ItemID) {
         guard let run = run(at: index, in: itemID), run.reason != nil else { return }
         changeProject { $0.ignoreWord(run.text) }

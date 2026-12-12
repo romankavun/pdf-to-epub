@@ -27,8 +27,8 @@ public final class ReviewModel {
     public private(set) var pages: [Page] = []
     /// The total number of suspicious words in the document.
     public private(set) var issueCount = 0
-    /// Words the user chose to ignore, lowercased. They are no longer
-    /// flagged anywhere; the project keeps them.
+    /// The ignored words, lowercased: flagged nowhere until the correction is
+    /// undone.
     public var ignoredWords: Set<String> {
         project.ignoredWords
     }

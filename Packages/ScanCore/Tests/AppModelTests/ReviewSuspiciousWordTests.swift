@@ -88,7 +88,8 @@ struct ReviewSuspiciousWordTests {
         #expect(model.issueCount == 3)
         #expect(model.flaggedItemCount == 3)
         #expect(model.pages[0].items.first { $0.id == .block(1) }?.issueCount == 1)
-        #expect(model.project.corrections.corrections.isEmpty)
+        #expect(model.project.corrections.corrections == [.ignoreWord("сл0во")])
+        #expect(model.project.conversion == conversion())
     }
 
     @Test("an ignored word stays ignored in a review opened later on the same project")
@@ -123,6 +124,5 @@ private struct NoStorage: ProjectPersisting {
     }
 
     func save(_: CorrectionSet, to _: URL) throws {}
-    func save(ignoredWords _: Set<String>, to _: URL) throws {}
     func discardProject(at _: URL) throws {}
 }

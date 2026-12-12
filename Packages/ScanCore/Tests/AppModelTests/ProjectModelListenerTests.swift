@@ -40,8 +40,8 @@ struct ProjectModelListenerTests {
     func nothingChanged() {
         let follower = Follower()
         follower.follow(project)
-        project.setType(.ignored, for: first)
         project.ignoreWord("Журавeль")
+        project.setType(.ignored, for: first)
         follower.heard = []
 
         project.setType(.ignored, for: first)

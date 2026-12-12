@@ -69,7 +69,7 @@ extension ReviewModel {
             switch correction {
             case let .merge(first, second): first.matches(anchor) || second.matches(anchor)
             case let .split(other, _, _): other.matches(anchor)
-            case .retype, .edit, .replaceWord: false
+            case .retype, .edit, .replaceWord, .ignoreWord: false
             }
         }
     }
