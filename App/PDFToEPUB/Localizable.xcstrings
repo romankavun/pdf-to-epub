@@ -92,22 +92,6 @@
         }
       }
     },
-    "%lld of %lld words are unknown. Compare with the scan." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld of %2$lld words are unknown. Compare with the scan."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld з %2$lld слів невідомі словнику. Порівняйте зі сканом."
-          }
-        }
-      }
-    },
     "%lld similar blocks look like this one. Make them heading %lld too?" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -260,16 +244,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Змінено блоків: %lld. Лишилися як є: %lld (ви вже дали їм тип, об’єднали чи розділили їх)."
-          }
-        }
-      }
-    },
-    "Blocks with text probably misrecognized" : {
-      "localizations" : {
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Блоки з імовірно хибно розпізнаним текстом"
           }
         }
       }
@@ -685,16 +659,6 @@
         }
       }
     },
-    "For a second pass" : {
-      "localizations" : {
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Для другого проходу"
-          }
-        }
-      }
-    },
     "full width" : {
       "localizations" : {
         "uk" : {
@@ -968,52 +932,12 @@
         }
       }
     },
-    "Mark words the dictionary does not know. Noisy: names and rare words are marked too." : {
-      "localizations" : {
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Позначати слова, яких немає у словнику. Багато шуму: імена й рідкісні слова теж позначаються."
-          }
-        }
-      }
-    },
     "Merge with Next" : {
       "localizations" : {
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Об’єднати з наступним"
-          }
-        }
-      }
-    },
-    "Misspelled words: %lld" : {
-      "localizations" : {
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Слів з помилками правопису: %lld"
-          }
-        }
-      }
-    },
-    "Misspelling %lld of %lld" : {
-      "localizations" : {
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Помилка правопису %lld з %lld"
-          }
-        }
-      }
-    },
-    "Most of its blocks (%lld) are text probably misrecognized." : {
-      "localizations" : {
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Більшість його блоків (%lld) — імовірно, хибно розпізнаний текст."
           }
         }
       }
@@ -1036,16 +960,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Наступна проблема"
-          }
-        }
-      }
-    },
-    "Next Misspelling" : {
-      "localizations" : {
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Наступна помилка правопису"
           }
         }
       }
@@ -1393,16 +1307,6 @@
         }
       }
     },
-    "Previous Misspelling" : {
-      "localizations" : {
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Попередня помилка правопису"
-          }
-        }
-      }
-    },
     "Previous Page" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1717,16 +1621,6 @@
         }
       }
     },
-    "Spelling" : {
-      "localizations" : {
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Орфографія"
-          }
-        }
-      }
-    },
     "Split at Cursor" : {
       "localizations" : {
         "uk" : {
@@ -1797,12 +1691,12 @@
         }
       }
     },
-    "Suspicious words, text probably misrecognized and pages that may have lost text." : {
+    "Suspicious words and pages that may have lost text." : {
       "localizations" : {
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Підозрілі слова, імовірно хибно розпізнаний текст і сторінки, на яких міг загубитися текст."
+            "value" : "Підозрілі слова і сторінки, на яких міг загубитися текст."
           }
         }
       }
@@ -1816,16 +1710,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сторінку цілком прийнято за ілюстрацію: текст на ній, якщо він є, втрачено. Порівняйте зі сканом."
-          }
-        }
-      }
-    },
-    "Text probably misrecognized" : {
-      "localizations" : {
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Текст, імовірно, розпізнано хибно"
           }
         }
       }
@@ -1967,16 +1851,6 @@
         }
       }
     },
-    "Too many of their words are unknown. Opens the review at the first issue." : {
-      "localizations" : {
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Забагато їхніх слів невідомі словнику. Відкриває перегляд на першій проблемі."
-          }
-        }
-      }
-    },
     "Try Again" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2037,16 +1911,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Неочікувана помилка: %@"
-          }
-        }
-      }
-    },
-    "Words the dictionary does not know" : {
-      "localizations" : {
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Слова, яких немає у словнику"
           }
         }
       }

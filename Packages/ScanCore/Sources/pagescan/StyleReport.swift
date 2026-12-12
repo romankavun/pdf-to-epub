@@ -19,7 +19,6 @@ enum StyleReport {
         switch warning {
         case let .headingAtPageEdge(pages): "at the page edge on \(pages) pages, a running header?"
         case let .unjoinedLines(count): "\(count) full-width one-line paragraphs stop mid-sentence, lines not joined?"
-        case let .mostlyMisrecognized(count): "\(count) blocks are text probably misrecognized"
         case .furnitureLooksLikeText: "long lines or text that varies from page to page, body text removed?"
         }
     }

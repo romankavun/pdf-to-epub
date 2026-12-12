@@ -100,8 +100,8 @@ public extension ReviewModel {
         return styles[selectedStyleID]
     }
 
-    /// Whether a style's blocks replace the page's block list. The issue and
-    /// spelling controls, which act on the block list, are hidden meanwhile.
+    /// Whether a style's blocks replace the page's block list. The issue
+    /// controls, which act on the block list, are hidden meanwhile.
     var isShowingStyle: Bool {
         selectedStyle != nil
     }
@@ -134,8 +134,7 @@ public extension ReviewModel {
     }
 
     /// Why `style` is probably wrong, or `nil` when it looks as expected.
-    /// Judged from what recognition decided, like the styles themselves;
-    /// text probably misrecognized is judged with the review's dictionary.
+    /// Judged from what recognition decided, like the styles themselves.
     func warning(of style: Styles.Style) -> StyleWarning? {
         styleIndex.warnings[style.id]
     }

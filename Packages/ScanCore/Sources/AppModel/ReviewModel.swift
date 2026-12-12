@@ -24,14 +24,8 @@ public final class ReviewModel {
     public let images: [ImageResource.ID: Data]
     /// The document as reviewable pages, rebuilt after every correction.
     public private(set) var pages: [Page] = []
-    /// The total number of OCR-suspect words in the document.
+    /// The total number of suspicious words in the document.
     public private(set) var issueCount = 0
-    /// The total number of words the spell checker does not know. Counted
-    /// and navigated apart from ``issueCount``, which has priority.
-    public private(set) var misspellingCount = 0
-    /// Whether the review marks misspelled words. Off by default: they are
-    /// numerous and mostly harmless, and OCR suspects come first.
-    public var showsSpelling = false
     /// Words the user chose to ignore, lowercased. They are no longer
     /// flagged anywhere; the project keeps them.
     public var ignoredWords: Set<String> {
@@ -77,23 +71,19 @@ public final class ReviewModel {
     /// the pages they start on, top to bottom. A block on two pages is one
     /// stop, on the page it starts on.
     private var flagged: [(itemID: ItemID, page: Int)] = []
-    /// Like ``flagged``, for blocks with misspelled words.
-    private var misspelled: [(itemID: ItemID, page: Int)] = []
-    let detector: SuspiciousWordDetector
 
-    /// Opens the review of `project`, flagging words with `detector`.
-    public init(project: ProjectModel, detector: SuspiciousWordDetector = SuspiciousWordDetector()) {
+    /// Opens the review of `project`.
+    public init(project: ProjectModel) {
         self.project = project
-        self.detector = detector
         images = Dictionary(project.base.images.map { ($0.id, $0.data) }) { first, _ in first }
-        styleIndex = StyleIndex(base: project.base, detector: detector)
+        styleIndex = StyleIndex(base: project.base)
         rebuild()
     }
 
     /// A review of a document that is not kept anywhere, for a conversion with
     /// no project behind it.
-    public convenience init(conversion: Conversion, detector: SuspiciousWordDetector = SuspiciousWordDetector()) {
-        self.init(project: ProjectModel(base: conversion), detector: detector)
+    public convenience init(conversion: Conversion) {
+        self.init(project: ProjectModel(base: conversion))
     }
 
     // MARK: - Building the pages
@@ -105,9 +95,7 @@ public final class ReviewModel {
         let shown = items()
         pages = Self.pages(showing: shown, urls: project.conversion.pageURLs)
         issueCount = shown.reduce(0) { $0 + $1.item.issueCount }
-        misspellingCount = shown.reduce(0) { $0 + $1.item.misspellingCount }
-        flagged = Self.stops(of: shown) { $0.isIssue }
-        misspelled = Self.stops(of: shown) { $0.misspellingCount > 0 }
+        flagged = Self.stops(of: shown)
         selectedItemID = selectedAnchor.flatMap { anchor in
             currentPage?.items.first { $0.anchor == anchor }?.id
         }
@@ -122,13 +110,12 @@ public final class ReviewModel {
     /// with its runs and where it lies. An item's box is the one on the page
     /// it starts on.
     private func items() -> [(item: Item, source: BlockSource)] {
-        let language = SpellLanguage(languageCode: project.conversion.metadata.language)
         let lostText = LostText.figures(in: project.conversion)
         let labels = Dictionary(project.base.notes.map { ($0.id, $0.label) }) { first, _ in first }
         func item(
             _ id: ItemID, _ kind: Kind, _ content: [Inline], _ source: BlockSource, flagging: Bool = true
         ) -> (Item, BlockSource) {
-            var runs = Self.runs(of: content, noteLabels: labels, detector: detector)
+            var runs = Self.runs(of: content, noteLabels: labels)
             if !flagging {
                 runs = runs.map { Run(text: $0.text, style: $0.style) }
             } else if !ignoredWords.isEmpty {
@@ -136,15 +123,11 @@ public final class ReviewModel {
                     runs[index].reason = nil
                 }
             }
-            let issues = runs.count { $0.reason?.isOCRSuspect == true }
-            var item = Item(
-                id: id, kind: kind, anchor: BlockAnchor(source), runs: runs, box: source.box, issueCount: issues
+            let issues = runs.count { $0.reason != nil }
+            return (
+                Item(id: id, kind: kind, anchor: BlockAnchor(source), runs: runs, box: source.box, issueCount: issues),
+                source
             )
-            item.misspellingCount = runs.count { $0.reason == .misspelled }
-            if flagging {
-                item.spelling = detector.spellingTally(of: content, in: language, ignoring: ignoredWords)
-            }
-            return (item, source)
         }
         let blocks = project.conversion.locatedBlocks.enumerated().map { index, located in
             let source = located.source
@@ -309,13 +292,11 @@ public final class ReviewModel {
         return value
     }
 
-    /// The items that pass `isFlagged`, in the order of the pages they start
-    /// on, top to bottom.
-    private static func stops(
-        of shown: [(item: Item, source: BlockSource)], where isFlagged: (Item) -> Bool
-    ) -> [(itemID: ItemID, page: Int)] {
+    /// The items to look at (see ``Item/isIssue``), in the order of the pages
+    /// they start on, top to bottom.
+    private static func stops(of shown: [(item: Item, source: BlockSource)]) -> [(itemID: ItemID, page: Int)] {
         shown.enumerated()
-            .filter { isFlagged($0.element.item) }
+            .filter(\.element.item.isIssue)
             .sorted {
                 let (left, right) = ($0.element.source.start, $1.element.source.start)
                 return (left.page, left.box.minY, $0.offset) < (right.page, right.box.minY, $1.offset)
@@ -323,10 +304,9 @@ public final class ReviewModel {
             .map { ($0.element.item.id, $0.element.source.page) }
     }
 
-    private static func runs(
-        of content: [Inline], noteLabels: [Note.ID: String], detector: SuspiciousWordDetector
-    ) -> [Run] {
-        content.flatMap { inline -> [Run] in
+    private static func runs(of content: [Inline], noteLabels: [Note.ID: String]) -> [Run] {
+        let detector = SuspiciousWordDetector()
+        return content.flatMap { inline -> [Run] in
             let (text, style): (String, Style) = switch inline {
             case let .text(text): (text, .plain)
             case let .emphasis(text): (text, .emphasis)
@@ -338,42 +318,5 @@ public final class ReviewModel {
             }
             return detector.segments(of: text).map { Run(text: $0.text, style: style, reason: $0.reason) }
         }
-    }
-}
-
-public extension ReviewModel {
-    // MARK: - Misspellings
-
-    /// How many blocks and notes have misspelled words.
-    var misspelledItemCount: Int {
-        misspelled.count
-    }
-
-    /// Which misspelling stop the selected block is, counting from 1; `nil`
-    /// when the selection has no misspelled word.
-    var misspellingPosition: Int? {
-        misspelled.firstIndex { $0.itemID == selectedItemID }.map { $0 + 1 }
-    }
-
-    /// Like ``goToNextIssue()``, for blocks with misspelled words.
-    func goToNextMisspelling() {
-        guard !misspelled.isEmpty else { return }
-        let next = if let position = misspellingPosition {
-            position % misspelled.count
-        } else {
-            misspelled.firstIndex { $0.page >= pageIndex } ?? 0
-        }
-        select(itemID: misspelled[next].itemID)
-    }
-
-    /// Like ``goToPreviousIssue()``, for blocks with misspelled words.
-    func goToPreviousMisspelling() {
-        guard !misspelled.isEmpty else { return }
-        let previous = if let position = misspellingPosition {
-            (position - 2 + misspelled.count) % misspelled.count
-        } else {
-            misspelled.lastIndex { $0.page < pageIndex } ?? misspelled.count - 1
-        }
-        select(itemID: misspelled[previous].itemID)
     }
 }

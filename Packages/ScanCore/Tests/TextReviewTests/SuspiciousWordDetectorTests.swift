@@ -51,8 +51,29 @@ struct SuspiciousWordDetectorTests {
         #expect(detector.segments(of: "сл0вo") == [Segment(text: "сл0вo", reason: .mixedScript)])
     }
 
+    @Test("a misread word of plausible letters is not flagged: no rule knows the vocabulary")
+    func nearWords() {
+        let text = "Він читав докмент, thc rcady."
+        #expect(detector.segments(of: text) == [Segment(text: text)])
+    }
+
     @Test("counts the suspicious words of a text")
     func count() {
         #expect(detector.suspiciousWordCount(in: "Журавeль, сл0во і слово") == 2)
+    }
+
+    @Test("a look-alike letter from the wrong alphabet is turned into the word's own")
+    func mixedScriptSuggestion() {
+        // Latin "e" in a Cyrillic word, and Cyrillic "о" in a Latin one.
+        #expect(detector.suggestion(for: "Журавeль", reason: .mixedScript) == "Журавель")
+        #expect(detector.suggestion(for: "dоcuments", reason: .mixedScript) == "documents")
+    }
+
+    @Test("a digit that looks like a letter is turned into it")
+    func digitSuggestion() {
+        #expect(detector.suggestion(for: "сл0во", reason: .digitInsideWord) == "слово")
+        #expect(detector.suggestion(for: "d0cument", reason: .digitInsideWord) == "document")
+        // A digit with no look-alike letter offers nothing.
+        #expect(detector.suggestion(for: "сл7во", reason: .digitInsideWord) == nil)
     }
 }

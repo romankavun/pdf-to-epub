@@ -13,8 +13,8 @@ DocC, module import boundaries) are enforced by `scripts/check.sh`
   [GLOSSARY.md](GLOSSARY.md). A new or renamed term updates the glossary in the
   same change.
 - **Seams are protocols.** Collaborators arrive through initializers as
-  protocols; no singletons, no global mutable state. Vision, the spell checker
-  and the file system sit behind a protocol so tests use a fake.
+  protocols; no singletons, no global mutable state. Vision and the
+  file system sit behind a protocol so tests use a fake.
 - **Typed errors per module.**
 - **Heavy work leaves the main actor.** OCR and image processing report
   progress and support cancellation.

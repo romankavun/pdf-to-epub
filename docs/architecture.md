@@ -58,8 +58,9 @@ OCR and layout heuristics will be wrong sometimes; the app is built around
 making corrections cheap rather than pretending they are not needed.
 
 - **Review screen**: page scan next to the recognized result; suspicious words
-  highlighted (`NSSpellChecker`, mixed-script and digit/letter confusion rules;
-  Vision confidence is only a tie-breaker); "next issue" navigation.
+  highlighted (mixed-script and digit/letter confusion rules, no spell
+  checker (ADR 0013); Vision confidence is only a tie-breaker); "next issue"
+  navigation.
 - **Structure fixes**: change a block's type (heading level / paragraph /
   footnote / illustration / ignore), redraw a region, merge or split blocks.
 - **Propagation**: a correction to one block's type can be applied to

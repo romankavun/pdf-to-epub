@@ -84,8 +84,6 @@ do {
         let found = StyleGrouping.styles(
             blocks: conversion.locatedBlocks, notes: conversion.locatedNotes, pageFurniture: conversion.pageFurniture
         )
-        // Text quality needs the system dictionary, which only the app has
-        // (ADR 0007), so text probably misrecognized is not judged here.
         let warnings = Dictionary(uniqueKeysWithValues: found.compactMap { style in
             StyleWarning(for: style, pageFurniture: conversion.pageFurniture, blocks: document.blocks).map { (
                 style.id,

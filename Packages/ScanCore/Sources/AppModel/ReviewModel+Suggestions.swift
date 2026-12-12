@@ -5,11 +5,11 @@ import TextReview
 
 /// Quick fixes for flagged words.
 public extension ReviewModel {
-    /// Corrections to offer for the flagged word in run `index` of the item
-    /// `itemID`, best first; empty when the run is not flagged.
-    func suggestions(forRunAt index: Int, in itemID: ItemID) -> [String] {
-        guard let run = run(at: index, in: itemID), let reason = run.reason else { return [] }
-        return detector.suggestions(for: run.text, reason: reason)
+    /// The correction to offer for the flagged word in run `index` of the
+    /// item `itemID`; `nil` when there is none or the run is not flagged.
+    func suggestion(forRunAt index: Int, in itemID: ItemID) -> String? {
+        guard let run = run(at: index, in: itemID), let reason = run.reason else { return nil }
+        return SuspiciousWordDetector().suggestion(for: run.text, reason: reason)
     }
 
     /// Replaces the flagged word in run `index` of `itemID` with

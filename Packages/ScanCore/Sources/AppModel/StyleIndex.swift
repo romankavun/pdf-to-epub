@@ -1,7 +1,6 @@
 import Conversion
 import LayoutAnalysis
 import Styles
-import TextReview
 
 /// A document's styles, grouped once when the review opens, with what it
 /// takes to find the style of a block.
@@ -17,7 +16,7 @@ struct StyleIndex {
     /// The warnings of the styles that are probably wrong, by style.
     let warnings: [Styles.Style.ID: StyleWarning]
 
-    init(base: Conversion, detector: SuspiciousWordDetector) {
+    init(base: Conversion) {
         let grouped = StyleGrouping.styles(
             blocks: base.locatedBlocks, notes: base.locatedNotes, pageFurniture: base.pageFurniture
         )
@@ -36,12 +35,9 @@ struct StyleIndex {
             by: \.source.page
         )
         if let styles {
-            let document = base.document
-            let misrecognized = Self.misrecognized(in: styles, document: document, detector: detector)
+            let blocks = base.document.blocks
             warnings = Dictionary(uniqueKeysWithValues: styles.compactMap { style in
-                StyleWarning(
-                    for: style, pageFurniture: base.pageFurniture, blocks: document.blocks, misrecognized: misrecognized
-                ).map { (style.id, $0) }
+                StyleWarning(for: style, pageFurniture: base.pageFurniture, blocks: blocks).map { (style.id, $0) }
             })
         } else {
             warnings = [:]
