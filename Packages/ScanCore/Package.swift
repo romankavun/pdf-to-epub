@@ -15,7 +15,7 @@ let package = Package(
                 "Importing",
                 "Preprocessing",
                 "Conversion",
-                "TextReview",
+                "Quality",
                 "Corrections",
                 "ProjectStore",
                 "AppModel",
@@ -32,7 +32,7 @@ let package = Package(
         .target(name: "Importing"),
         .target(name: "Preprocessing"),
         .target(name: "Conversion", dependencies: ["DocumentModel", "OCR", "LayoutAnalysis", "Preprocessing"]),
-        .target(name: "TextReview"),
+        .target(name: "Quality", dependencies: ["DocumentModel", "LayoutAnalysis", "Conversion"]),
         .target(name: "Styles", dependencies: ["DocumentModel", "LayoutAnalysis"]),
         .target(name: "Corrections", dependencies: ["DocumentModel", "LayoutAnalysis", "Conversion"]),
         .target(name: "ProjectStore", dependencies: ["DocumentModel", "LayoutAnalysis", "Conversion", "Corrections"]),
@@ -40,7 +40,7 @@ let package = Package(
             name: "AppModel",
             dependencies: [
                 "DocumentModel", "OCR", "Importing", "Preprocessing", "LayoutAnalysis", "Conversion", "EPUBExport",
-                "TextReview", "Corrections", "ProjectStore", "Styles",
+                "Quality", "Corrections", "ProjectStore", "Styles",
             ]
         ),
         .executableTarget(
@@ -69,7 +69,10 @@ let package = Package(
                 "TestSupport", "Conversion", "DocumentModel", "Importing", "LayoutAnalysis", "OCR", "Preprocessing",
             ]
         ),
-        .testTarget(name: "TextReviewTests", dependencies: ["TextReview"]),
+        .testTarget(
+            name: "QualityTests",
+            dependencies: ["Quality", "Conversion", "DocumentModel", "LayoutAnalysis", "TestSupport"]
+        ),
         .testTarget(
             name: "CorrectionsTests",
             dependencies: ["Corrections", "Conversion", "DocumentModel", "LayoutAnalysis", "TestSupport"]
@@ -84,7 +87,7 @@ let package = Package(
             name: "AppModelTests",
             dependencies: [
                 "AppModel", "Conversion", "DocumentModel", "Importing", "Preprocessing", "LayoutAnalysis",
-                "TextReview", "Corrections", "ProjectStore", "Styles", "TestSupport",
+                "Corrections", "ProjectStore", "Styles", "TestSupport",
             ]
         ),
         .testTarget(name: "ImportingTests", dependencies: ["Importing"]),

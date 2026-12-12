@@ -5,8 +5,8 @@ import LayoutAnalysis
 
 /// Pages that probably lost their text to a figure: on a badly scanned page
 /// picture detection can take the whole page for an illustration, and its
-/// text then never reaches OCR. Nothing in the document says so, so the review
-/// has to warn.
+/// text then never reaches OCR. Nothing in the document says so, so the
+/// quality report has to.
 enum LostText {
     /// The share of the document's text area a lone figure must cover to be
     /// suspected. A scanned figure that took a text page covers 0.7 to 1.0
@@ -62,7 +62,7 @@ enum LostText {
     }
 }
 
-extension Block {
+private extension Block {
     var isFigure: Bool {
         if case .figure = self {
             true

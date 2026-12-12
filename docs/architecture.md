@@ -86,7 +86,8 @@ Packages/ScanCore/          Swift package, no UI imports
     ProjectStore/           project bundle persistence
     Conversion/             pipeline: pages -> located blocks and notes, page furniture;
                             the Document is derived from them
-    TextReview/             suspicious-word rules; no dependencies
+    Quality/                the quality report: suspicious words and pages that may have lost
+                            their text; DocumentModel, LayoutAnalysis, Conversion
     Styles/                 groups recognized blocks into styles; DocumentModel, LayoutAnalysis
     AppModel/               view models (Observation only, no SwiftUI/AppKit)
     pagescan/               CLI for batch conversion and debugging
@@ -103,6 +104,9 @@ Boundaries, enforced by custom rules in `.swiftlint.yml`:
   Everything else works on the package's own value types.
 - `Styles` imports only `DocumentModel` and `LayoutAnalysis` (and Foundation),
   so the app and `pagescan` share the same grouping.
+- `Quality` imports only `DocumentModel`, `LayoutAnalysis` and `Conversion`
+  (and Foundation), so the review, the summary and `pagescan` read the same
+  quality report.
 
 `DocumentModel` types are `Sendable`, `Codable` value types.
 

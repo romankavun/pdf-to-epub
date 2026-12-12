@@ -47,8 +47,8 @@ button presses.
 
 The model also owns the numbers on the summary screen: `summary` counts the
 structure of the corrected document, and `countedSummary` adds suspicious
-words, counted off the main actor by the same rules
-(`SuspiciousWordDetector`) the review uses. `ProjectModel` reports each
+words, counted off the main actor. Both take what looks wrong from the
+`QualityReport` the review is built from ([review](review.md#how-it-is-built)). `ProjectModel` reports each
 change of its corrections to the model, which counts again and drops a count that a newer change overtook. So the view decides nothing about
 when to count, and the tests check the counts through `ConversionModel`.
 

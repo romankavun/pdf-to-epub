@@ -124,8 +124,8 @@ mouse once the block is selected; a hovered card is lightly highlighted.
 
 ## What counts as suspicious
 
-`SuspiciousWordDetector` (`TextReview` module) flags a word by two rules
-that look at its characters only:
+The [quality report](#how-it-is-built) flags a word by two rules that look at
+its characters only:
 
 | Rule | Example | Typical cause |
 |---|---|---|
@@ -166,14 +166,22 @@ holds, for every block, the area it covers on each page it touches
 (`BlockSource`: a starting `PageArea` and its continuations), and
 `DocumentLayout.noteSources` does the same for the text of every linked note.
 `Conversion` carries these and the page files to `ReviewModel`
-(`AppModel`), which places every part on its page, splits the text into runs
-with the detector, and owns the page, the selection and the list of stops
+(`AppModel`), which places every part on its page and owns the page, the selection and the list of stops
 for *Next Issue*. Items are identified by `ItemID` (`.block(index)`,
 `.note(id)` or `.ignored(index)`), the same on every page they appear on.
 It takes a `ProjectModel`, which holds the base conversion and the
 corrections, and rebuilds the pages from the corrected document after every
 change, keeping the selection on the same block. The views in `App/` render
 that state.
+
+What looks wrong comes from a `QualityReport` (`Quality` module), a pure
+function of the corrected conversion and the ignored words. It answers, for
+each block and each note text, how the text splits into flagged words and the
+rest, which figures may hide a page of text, and how many suspicious words and
+pages that may have lost their text the document has. Ignored words are never
+flagged in it, so nothing filters them afterwards. The review makes its runs
+from the report; the [summary](app-conversion.md) and
+[`pagescan`](pagescan-cli.md) take their numbers from the same report.
 
 ## Known limits
 

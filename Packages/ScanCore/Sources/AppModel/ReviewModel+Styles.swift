@@ -5,7 +5,6 @@ import DocumentModel
 import Foundation
 import LayoutAnalysis
 import Styles
-import TextReview
 
 public extension ReviewModel {
     /// How many examples a selected style shows before *Show All*.

@@ -5,8 +5,8 @@ import DocumentModel
 import Foundation
 import LayoutAnalysis
 import Observation
+import Quality
 import Styles
-import TextReview
 
 /// State behind the review screen: the converted document laid out page by
 /// page next to the scans it was read from, with suspicious words flagged,
@@ -110,42 +110,40 @@ public final class ReviewModel {
     /// with its runs and where it lies. An item's box is the one on the page
     /// it starts on.
     private func items() -> [(item: Item, source: BlockSource)] {
-        let lostText = LostText.figures(in: project.conversion)
+        let report = QualityReport(of: project.conversion, ignoring: project.ignoredWords)
         let labels = Dictionary(project.base.notes.map { ($0.id, $0.label) }) { first, _ in first }
         func item(
-            _ id: ItemID, _ kind: Kind, _ content: [Inline], _ source: BlockSource, flagging: Bool = true
-        ) -> (Item, BlockSource) {
-            var runs = Self.runs(of: content, noteLabels: labels)
-            if !flagging {
-                runs = runs.map { Run(text: $0.text, style: $0.style) }
-            } else if !ignoredWords.isEmpty {
-                for index in runs.indices where ignoredWords.contains(runs[index].text.lowercased()) {
-                    runs[index].reason = nil
-                }
-            }
-            let issues = runs.count { $0.reason != nil }
-            return (
-                Item(id: id, kind: kind, anchor: BlockAnchor(source), runs: runs, box: source.box, issueCount: issues),
-                source
+            _ id: ItemID, _ kind: Kind, _ segments: [QualityReport.Segment], _ source: BlockSource,
+            mayHideText: Bool = false
+        ) -> (item: Item, source: BlockSource) {
+            let item = Item(
+                id: id, kind: kind, anchor: BlockAnchor(source),
+                runs: segments.map { Self.run(for: $0, noteLabels: labels) }, box: source.box,
+                issueCount: segments.count { $0.reason != nil }, mayHideText: mayHideText
             )
+            return (item, source)
         }
         let blocks = project.conversion.locatedBlocks.enumerated().map { index, located in
-            let source = located.source
-            return switch located.block {
-            case let .heading(level, content): item(.block(index), .heading(level: level), content, source)
-            case let .paragraph(content): item(.block(index), .paragraph, content, source)
-            case let .figure(figure):
-                with(item(.block(index), .figure(imageID: figure.imageID), figure.caption, source)) {
-                    $0.0.mayHideText = lostText.contains(index)
-                }
+            let kind: Kind = switch located.block {
+            case let .heading(level, _): .heading(level: level)
+            case .paragraph: .paragraph
+            case let .figure(figure): .figure(imageID: figure.imageID)
             }
+            return item(
+                .block(index), kind, report.segments(ofBlockAt: index), located.source,
+                mayHideText: report.mayHideText(blockAt: index)
+            )
         }
-        let notes = project.conversion.locatedNotes.map { located in
-            let note = located.note
-            return item(.note(note.id), .note(label: note.label), note.content, located.source)
+        let notes = project.conversion.locatedNotes.enumerated().map { index, located in
+            item(
+                .note(located.note.id), .note(label: located.note.label), report.segments(ofNoteAt: index),
+                located.source
+            )
         }
+        // Ignored blocks are not in the document, so the report says nothing
+        // about them: their text is shown unflagged.
         let ignored = project.ignored.enumerated().map { index, ignored in
-            item(.ignored(index), .ignored, ignored.block.content, ignored.source, flagging: false)
+            item(.ignored(index), .ignored, ignored.block.content.map { .init($0) }, ignored.source)
         }
         return blocks + notes + ignored
     }
@@ -286,12 +284,6 @@ public final class ReviewModel {
 
     // MARK: - Helpers
 
-    private func with<Value>(_ value: Value, _ change: (inout Value) -> Void) -> Value {
-        var value = value
-        change(&value)
-        return value
-    }
-
     /// The items to look at (see ``Item/isIssue``), in the order of the pages
     /// they start on, top to bottom.
     private static func stops(of shown: [(item: Item, source: BlockSource)]) -> [(itemID: ItemID, page: Int)] {
@@ -304,19 +296,13 @@ public final class ReviewModel {
             .map { ($0.element.item.id, $0.element.source.page) }
     }
 
-    private static func runs(of content: [Inline], noteLabels: [Note.ID: String]) -> [Run] {
-        let detector = SuspiciousWordDetector()
-        return content.flatMap { inline -> [Run] in
-            let (text, style): (String, Style) = switch inline {
-            case let .text(text): (text, .plain)
-            case let .emphasis(text): (text, .emphasis)
-            case let .strong(text): (text, .strong)
-            case let .noteReference(id): (noteLabels[id] ?? "?", .noteReference)
-            }
-            if style == .noteReference {
-                return [Run(text: text, style: style)]
-            }
-            return detector.segments(of: text).map { Run(text: $0.text, style: style, reason: $0.reason) }
+    private static func run(for segment: QualityReport.Segment, noteLabels: [Note.ID: String]) -> Run {
+        let (text, style): (String, Style) = switch segment.inline {
+        case let .text(text): (text, .plain)
+        case let .emphasis(text): (text, .emphasis)
+        case let .strong(text): (text, .strong)
+        case let .noteReference(id): (noteLabels[id] ?? "?", .noteReference)
         }
+        return Run(text: text, style: style, reason: segment.reason)
     }
 }

@@ -1,6 +1,6 @@
 import Conversion
 import DocumentModel
-import TextReview
+import Quality
 
 /// What a finished conversion produced, as numbers to show the user before
 /// they export: enough to notice a document that came out with no chapters or
@@ -49,17 +49,7 @@ public struct ConversionSummary: Sendable, Equatable {
     /// the main thread for a long document.
     public init(countingWordsOf conversion: Conversion) {
         self.init(conversion)
-        let document = conversion.document
-        let texts = (document.notes.map(\.content) + document.blocks.map(\.content)).flatMap { content in
-            content.compactMap { inline -> String? in
-                switch inline {
-                case let .text(text), let .emphasis(text), let .strong(text): text
-                case .noteReference: nil
-                }
-            }
-        }
-        let detector = SuspiciousWordDetector()
-        suspiciousWords = texts.reduce(0) { $0 + detector.suspiciousWordCount(in: $1) }
+        suspiciousWords = QualityReport(of: conversion, ignoring: []).suspiciousWords
     }
 
     /// Summarizes the structure of `conversion`, without counting its words.
@@ -83,6 +73,6 @@ public struct ConversionSummary: Sendable, Equatable {
             unlinkedReferences: conversion.unlinkedReferences,
             unlinkedNotes: conversion.unlinkedNotes
         )
-        pagesThatMayHideText = LostText.figures(in: conversion).count
+        pagesThatMayHideText = QualityReport(of: conversion, ignoring: []).pagesThatMayHaveLostText
     }
 }
